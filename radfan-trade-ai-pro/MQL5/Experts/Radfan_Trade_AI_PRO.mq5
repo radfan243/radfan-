@@ -1,11 +1,11 @@
 //+------------------------------------------------------------------+
-//| RADFAN TRADE AI PRO - Safe starter                               |
-//| Stage 0: inputs and diagnostics only; NO order execution.         |
-//| Must be compiled and tested in MetaEditor before any deployment.  |
+//| RADFAN TRADE AI PRO - Safe foundation                             |
+//| Stage 0.20: persistent daily guard + diagnostics only.             |
+//| IMPORTANT: this build NEVER sends or modifies trading orders.     |
 //+------------------------------------------------------------------+
 #property strict
-#property version   "0.10"
-#property description "Radfan Trade AI PRO - safe foundation; trading disabled"
+#property version   "0.20"
+#property description "Radfan Trade AI PRO - safety foundation; no order execution"
 
 enum LOT_MODE
 {
@@ -13,7 +13,7 @@ enum LOT_MODE
    LOT_AUTOMATIC = 1
 };
 
-input bool     InpEnableTrading       = false; // Keep false until validated
+input bool     InpEnableTrading       = false; // Reserved; no execution engine exists yet
 input LOT_MODE InpLotMode             = LOT_AUTOMATIC;
 input double   InpRiskPercent         = 1.0;
 input double   InpFixedLot            = 0.01;
@@ -26,6 +26,7 @@ input ENUM_TIMEFRAMES InpSignalTF     = PERIOD_M5;
 
 datetime g_dayStart = 0;
 double   g_dayStartEquity = 0.0;
+string   g_dailyEquityKey = "";
 
 datetime DayStart(datetime t)
 {
@@ -35,16 +36,57 @@ datetime DayStart(datetime t)
    return StructToTime(d);
 }
 
-void RefreshDailyBaseline()
+string BuildDailyEquityKey(datetime now)
 {
-   datetime now = TimeCurrent();
-   datetime today = DayStart(now);
-   if(g_dayStart != today)
+   MqlDateTime d;
+   TimeToStruct(now,d);
+   long login=(long)AccountInfoInteger(ACCOUNT_LOGIN);
+   return StringFormat("RF_D_EQ_%I64d_%04d%02d%02d",
+                       login,d.year,d.mon,d.day);
+}
+
+// The first EA initialization on a broker-server day establishes the baseline.
+// It survives EA/terminal restarts through terminal Global Variables.
+// If the EA is first attached mid-day, the guard starts at that time, not midnight.
+bool RefreshDailyBaseline()
+{
+   datetime now=TimeTradeServer();
+   if(now<=0) now=TimeCurrent();
+   datetime today=DayStart(now);
+
+   if(g_dayStart==today && g_dayStartEquity>0.0)
+      return true;
+
+   g_dayStart=today;
+   g_dailyEquityKey=BuildDailyEquityKey(now);
+
+   if(GlobalVariableCheck(g_dailyEquityKey))
    {
-      g_dayStart = today;
-      g_dayStartEquity = AccountInfoDouble(ACCOUNT_EQUITY);
-      Print("Daily equity baseline reset: ", DoubleToString(g_dayStartEquity,2));
+      g_dayStartEquity=GlobalVariableGet(g_dailyEquityKey);
+      if(g_dayStartEquity>0.0)
+         return true;
    }
+
+   g_dayStartEquity=AccountInfoDouble(ACCOUNT_EQUITY);
+   if(g_dayStartEquity<=0.0)
+   {
+      Print("SAFETY ERROR: cannot establish a valid daily equity baseline.");
+      return false;
+   }
+
+   ResetLastError();
+   datetime saved=GlobalVariableSet(g_dailyEquityKey,g_dayStartEquity);
+   if(saved==0)
+   {
+      Print("SAFETY ERROR: failed to persist daily baseline. Error=",GetLastError());
+      g_dayStartEquity=0.0;
+      return false;
+   }
+
+   Print("Daily equity baseline established and persisted: ",
+         DoubleToString(g_dayStartEquity,2),
+         ". Note: baseline begins when EA is first attached that server day.");
+   return true;
 }
 
 int CountOpenPositions()
@@ -60,11 +102,12 @@ int CountOpenPositions()
 
 bool DailyLossLimitReached()
 {
-   RefreshDailyBaseline();
-   if(g_dayStartEquity<=0.0) return true;
+   if(!RefreshDailyBaseline()) return true; // Fail closed
    double equity=AccountInfoDouble(ACCOUNT_EQUITY);
+   if(equity<=0.0) return true;
+
    double lossPct=(g_dayStartEquity-equity)/g_dayStartEquity*100.0;
-   return (lossPct >= InpDailyLossLimitPct);
+   return (lossPct>=InpDailyLossLimitPct);
 }
 
 bool RiskSettingsValid()
@@ -79,22 +122,30 @@ bool RiskSettingsValid()
 
 int OnInit()
 {
-   RefreshDailyBaseline();
    if(!RiskSettingsValid())
    {
       Print("INIT FAILED: risk settings violate project safety limits.");
       return INIT_PARAMETERS_INCORRECT;
    }
-   Print("RADFAN TRADE AI PRO initialized in SAFE MODE. Trading enabled = ",
-         (InpEnableTrading ? "true" : "false"));
-   Print("Symbols configured: ", InpSymbolsCSV);
-   Print("No orders are sent by this starter build.");
+
+   if(!RefreshDailyBaseline())
+      return INIT_FAILED;
+
+   Print("RADFAN TRADE AI PRO initialized in SAFE MODE.");
+   Print("Trading input requested = ",(InpEnableTrading ? "true" : "false"),
+         ". Actual order execution = NOT IMPLEMENTED.");
+   Print("Configured symbols: ",InpSymbolsCSV);
+   Print("Risk controls are diagnostic guards only; no orders are sent.");
    return INIT_SUCCEEDED;
 }
 
 void OnTick()
 {
-   RefreshDailyBaseline();
+   if(!RefreshDailyBaseline())
+   {
+      Comment("RADFAN TRADE AI PRO: SAFETY ERROR - entries blocked");
+      return;
+   }
 
    if(DailyLossLimitReached())
    {
@@ -102,16 +153,15 @@ void OnTick()
       return;
    }
 
-   if(CountOpenPositions() >= InpMaxOpenPositions)
+   if(CountOpenPositions()>=InpMaxOpenPositions)
    {
-      Comment("RADFAN TRADE AI PRO: maximum open positions reached");
+      Comment("RADFAN TRADE AI PRO: maximum account open positions reached");
       return;
    }
 
-   // Strategy modules are intentionally not connected yet.
-   // This starter build never calls CTrade or OrderSend.
    Comment("RADFAN TRADE AI PRO - SAFE FOUNDATION\n",
-           "Trading: DISABLED / no order execution\n",
-           "Daily loss guard: active for this EA session\n",
-           "Next: symbol specs, signal modules, persistent daily baseline, tests");
+           "Order execution: NOT IMPLEMENTED\n",
+           "Daily baseline: persisted for this server day\n",
+           "Daily guard baseline starts at first EA attach of the day\n",
+           "Next: objective signal module, broker-aware sizing, tests");
 }
