@@ -4,7 +4,7 @@
 //| No orders are sent.                                               |
 //+------------------------------------------------------------------+
 #property strict
-#property version   "1.00"
+#property version   "1.01"
 #property indicator_chart_window
 #property indicator_buffers 2
 #property indicator_plots   2
@@ -19,7 +19,6 @@
 #property indicator_width2  2
 
 input int    InpADXMinimum       = 20;
-input double InpATRStopBuffer    = 0.20; // Kept consistent with EA setup reference
 input bool   InpArabicName       = true;
 
 double BuyBuffer[];
