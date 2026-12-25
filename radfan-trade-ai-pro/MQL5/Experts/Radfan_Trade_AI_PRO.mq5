@@ -98,6 +98,12 @@ void UpdatePanel()
    string body=UiText("الاستراتيجية: H1 EMA50/200 + ADX14 | M15 EMA20 + ATR14",
                       "Strategy: H1 EMA50/200 + ADX14 | M15 EMA20 + ATR14");
    string status=UiText("آخر تحليل: ","Last analysis: ")+g_lastSetupText;
+   string lotMode=InpLotMode==LOT_AUTOMATIC ? UiText("تلقائي","Automatic") : UiText("ثابت","Fixed");
+   string settings=UiText("الإعدادات: اللوت ","Settings: lot ")+lotMode+
+      UiText(" | مخاطرة "," | risk ")+DoubleToString(InpRiskPercent,1)+"%"+
+      UiText(" | خسارة يومية "," | daily loss ")+DoubleToString(InpDailyLossLimitPct,1)+"%"+
+      UiText(" | أقصى صفقات "," | max trades ")+IntegerToString(InpMaxOpenPositions)+
+      UiText(" | لوت ثابت "," | fixed lot ")+DoubleToString(InpFixedLot,2);
    string note=UiText("الخطوط على الرسم فرصة افتراضية وليست أمراً منفذاً.",
                       "Chart levels are a proposal, not an executed order.");
    SetLabel(UI_PREFIX+"TITLE",title,18,18,11,clrWhite);
@@ -105,8 +111,9 @@ void UpdatePanel()
    SetLabel(UI_PREFIX+"BODY",body,18,60,8,clrLightSteelBlue);
    SetLabel(UI_PREFIX+"STATUS",status,18,80,8,clrWhite);
    SetLabel(UI_PREFIX+"NOTE",note,18,99,8,clrSilver);
-   SetButton(UI_PREFIX+"LANG",g_uiArabic ? "English" : "العربية",18,122,88,24);
-   SetButton(UI_PREFIX+"IND",UiText("فتح مؤشر التحليل","OPEN ANALYSIS INDICATOR"),112,122,160,24);
+   SetLabel(UI_PREFIX+"SETTINGS",settings,18,118,8,clrLightSteelBlue);
+   SetButton(UI_PREFIX+"LANG",g_uiArabic ? "English" : "العربية",18,142,88,24);
+   SetButton(UI_PREFIX+"IND",UiText("فتح مؤشر التحليل","OPEN ANALYSIS INDICATOR"),112,142,160,24);
    ChartRedraw(0);
 }
 
@@ -458,7 +465,7 @@ void OnDeinit(const int reason)
 {
    for(int i=0;i<ArraySize(g_engines);i++) ReleaseEngineHandles(i);
    if(g_visualIndicatorHandle!=INVALID_HANDLE) IndicatorRelease(g_visualIndicatorHandle);
-   string uiNames[]={"TITLE","MODE","BODY","STATUS","NOTE","LANG","IND"};
+   string uiNames[]={"TITLE","MODE","BODY","STATUS","NOTE","SETTINGS","LANG","IND"};
    for(int j=0;j<ArraySize(uiNames);j++) ObjectDelete(0,UI_PREFIX+uiNames[j]);
    Comment("");
 }
