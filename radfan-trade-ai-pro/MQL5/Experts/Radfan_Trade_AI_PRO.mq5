@@ -144,7 +144,6 @@ void DrawLevel(const string key,const string label,const double price,const colo
 void DrawTradeProposal(const bool isBuy,const MqlRates &bar,const double stop,
                        const double tp1,const double tp2,const string reason)
 {
-   if(_Symbol!=g_engines[0].symbol && _Symbol=="") return;
    double entry=bar.close;
    double risk=MathAbs(entry-stop);
    if(risk<=0.0) return;
@@ -365,7 +364,7 @@ void EvaluateSymbol(const int index)
    g_engines[index].lastProcessedBar=closedBarTime;
    bool bullishTrend=(ema50>ema200 && h1[0].close>ema50 &&
                       adx>=InpADXMinimum && plusDI>minusDI);
-   bool bearishTrend=(ema50<ema200 && h1[0].close<ema200 &&
+   bool bearishTrend=(ema50<ema200 && h1[0].close<ema50 &&
                       adx>=InpADXMinimum && minusDI>plusDI);
    bool bullishPullback=(m15[0].low<=ema20 && m15[0].close>ema20 &&
                          m15[0].close>m15[0].open);
@@ -380,7 +379,7 @@ void EvaluateSymbol(const int index)
       if(risk<=0.0) return;
       double tp1=entry+risk;
       double tp2=entry+(2.0*risk);
-      string why=StringFormat("H1 EMA50>EMA200; ADX %.1f; +DI>-DI; M15 touched EMA20 and closed bullish above it",adx);
+      string why=UiText(StringFormat("اتجاه H1 صاعد؛ ADX %.1f؛ +DI أعلى من -DI؛ شمعة M15 لمست EMA20 وأغلقت صاعدة فوقه",adx),StringFormat("H1 uptrend; ADX %.1f; +DI above -DI; M15 touched EMA20 and closed bullish above it",adx));
       Print("RADFAN SIGNAL | BUY | ",symbol," | Entry ref=",DoubleToString(entry,(int)SymbolInfoInteger(symbol,SYMBOL_DIGITS)),
             " | SL=",DoubleToString(stop,(int)SymbolInfoInteger(symbol,SYMBOL_DIGITS)),
             " | TP1=",DoubleToString(tp1,(int)SymbolInfoInteger(symbol,SYMBOL_DIGITS)),
@@ -396,7 +395,7 @@ void EvaluateSymbol(const int index)
       if(risk<=0.0) return;
       double tp1=entry-risk;
       double tp2=entry-(2.0*risk);
-      string why=StringFormat("H1 EMA50<EMA200; ADX %.1f; -DI>+DI; M15 touched EMA20 and closed bearish below it",adx);
+      string why=UiText(StringFormat("اتجاه H1 هابط؛ ADX %.1f؛ -DI أعلى من +DI؛ شمعة M15 لمست EMA20 وأغلقت هابطة تحته",adx),StringFormat("H1 downtrend; ADX %.1f; -DI above +DI; M15 touched EMA20 and closed bearish below it",adx));
       Print("RADFAN SIGNAL | SELL | ",symbol," | Entry ref=",DoubleToString(entry,(int)SymbolInfoInteger(symbol,SYMBOL_DIGITS)),
             " | SL=",DoubleToString(stop,(int)SymbolInfoInteger(symbol,SYMBOL_DIGITS)),
             " | TP1=",DoubleToString(tp1,(int)SymbolInfoInteger(symbol,SYMBOL_DIGITS)),
