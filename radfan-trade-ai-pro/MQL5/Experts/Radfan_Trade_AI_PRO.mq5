@@ -7,6 +7,10 @@
 #property version   "0.30"
 #property description "Radfan Trade AI PRO - objective signal engine; no order execution"
 
+enum UI_LANGUAGE { UI_ARABIC=0, UI_ENGLISH=1 };
+
+input UI_LANGUAGE InpLanguage = UI_ARABIC; // Arabic or English chart panel
+
 enum LOT_MODE
 {
    LOT_FIXED = 0,
@@ -37,9 +41,155 @@ struct SymbolEngine
 };
 
 SymbolEngine g_engines[];
+int g_visualIndicatorHandle=INVALID_HANDLE;
+bool g_uiArabic=true;
+string UI_PREFIX="RFPRO_";
+string g_lastSetupText="No setup yet";
+datetime g_lastSetupTime=0;
 datetime g_dayStart = 0;
 double   g_dayStartEquity = 0.0;
 string   g_dailyEquityKey = "";
+
+
+
+string UiText(const string ar,const string en)
+{
+   return (g_uiArabic ? ar : en);
+}
+
+void SetLabel(const string name,const string value,const int x,const int y,
+              const int size,const color clr,const ENUM_ANCHOR_POINT anchor=ANCHOR_LEFT_UPPER)
+{
+   if(ObjectFind(0,name)<0) ObjectCreate(0,name,OBJ_LABEL,0,0,0);
+   ObjectSetInteger(0,name,OBJPROP_CORNER,CORNER_LEFT_UPPER);
+   ObjectSetInteger(0,name,OBJPROP_XDISTANCE,x);
+   ObjectSetInteger(0,name,OBJPROP_YDISTANCE,y);
+   ObjectSetInteger(0,name,OBJPROP_ANCHOR,anchor);
+   ObjectSetInteger(0,name,OBJPROP_FONTSIZE,size);
+   ObjectSetInteger(0,name,OBJPROP_COLOR,clr);
+   ObjectSetString(0,name,OBJPROP_FONT,"Arial");
+   ObjectSetString(0,name,OBJPROP_TEXT,value);
+   ObjectSetInteger(0,name,OBJPROP_SELECTABLE,false);
+   ObjectSetInteger(0,name,OBJPROP_HIDDEN,true);
+}
+
+void SetButton(const string name,const string value,const int x,const int y,const int w,const int h)
+{
+   if(ObjectFind(0,name)<0) ObjectCreate(0,name,OBJ_BUTTON,0,0,0);
+   ObjectSetInteger(0,name,OBJPROP_CORNER,CORNER_LEFT_UPPER);
+   ObjectSetInteger(0,name,OBJPROP_XDISTANCE,x);
+   ObjectSetInteger(0,name,OBJPROP_YDISTANCE,y);
+   ObjectSetInteger(0,name,OBJPROP_XSIZE,w);
+   ObjectSetInteger(0,name,OBJPROP_YSIZE,h);
+   ObjectSetInteger(0,name,OBJPROP_FONTSIZE,9);
+   ObjectSetString(0,name,OBJPROP_FONT,"Arial");
+   ObjectSetString(0,name,OBJPROP_TEXT,value);
+   ObjectSetInteger(0,name,OBJPROP_COLOR,clrWhite);
+   ObjectSetInteger(0,name,OBJPROP_BGCOLOR,C'35,48,66');
+   ObjectSetInteger(0,name,OBJPROP_BORDER_COLOR,clrSlateGray);
+   ObjectSetInteger(0,name,OBJPROP_SELECTABLE,false);
+   ObjectSetInteger(0,name,OBJPROP_HIDDEN,true);
+}
+
+void UpdatePanel()
+{
+   string title="RADFAN TRADE AI PRO";
+   string mode=UiText("تحليل فقط - التنفيذ متوقف","ANALYSIS ONLY - EXECUTION OFF");
+   string body=UiText("الاستراتيجية: H1 EMA50/200 + ADX14 | M15 EMA20 + ATR14",
+                      "Strategy: H1 EMA50/200 + ADX14 | M15 EMA20 + ATR14");
+   string status=UiText("آخر تحليل: ","Last analysis: ")+g_lastSetupText;
+   string note=UiText("الخطوط على الرسم فرصة افتراضية وليست أمراً منفذاً.",
+                      "Chart levels are a proposal, not an executed order.");
+   SetLabel(UI_PREFIX+"TITLE",title,18,18,11,clrWhite);
+   SetLabel(UI_PREFIX+"MODE",mode,18,40,9,clrOrange);
+   SetLabel(UI_PREFIX+"BODY",body,18,60,8,clrLightSteelBlue);
+   SetLabel(UI_PREFIX+"STATUS",status,18,80,8,clrWhite);
+   SetLabel(UI_PREFIX+"NOTE",note,18,99,8,clrSilver);
+   SetButton(UI_PREFIX+"LANG",g_uiArabic ? "English" : "العربية",18,122,88,24);
+   SetButton(UI_PREFIX+"IND",UiText("فتح مؤشر التحليل","OPEN ANALYSIS INDICATOR"),112,122,160,24);
+   ChartRedraw(0);
+}
+
+void DeleteTradeDrawing()
+{
+   string names[]={"ENTRY","STOP","TP1","TP2","ARROW","ENTRY_TXT","STOP_TXT","TP1_TXT","TP2_TXT"};
+   for(int i=0;i<ArraySize(names);i++)
+   {
+      ObjectDelete(0,UI_PREFIX+names[i]);
+   }
+}
+
+void DrawLevel(const string key,const string label,const double price,const color clr,
+               const datetime when)
+{
+   string line=UI_PREFIX+key;
+   if(ObjectFind(0,line)<0) ObjectCreate(0,line,OBJ_HLINE,0,0,price);
+   ObjectSetDouble(0,line,OBJPROP_PRICE,price);
+   ObjectSetInteger(0,line,OBJPROP_COLOR,clr);
+   ObjectSetInteger(0,line,OBJPROP_STYLE,STYLE_DASH);
+   ObjectSetInteger(0,line,OBJPROP_WIDTH,2);
+   ObjectSetInteger(0,line,OBJPROP_SELECTABLE,false);
+   ObjectSetInteger(0,line,OBJPROP_HIDDEN,true);
+
+   string textName=UI_PREFIX+key+"_TXT";
+   if(ObjectFind(0,textName)<0) ObjectCreate(0,textName,OBJ_TEXT,0,when,price);
+   ObjectMove(0,textName,0,when,price);
+   ObjectSetString(0,textName,OBJPROP_TEXT,label+"  "+DoubleToString(price,_Digits));
+   ObjectSetInteger(0,textName,OBJPROP_COLOR,clr);
+   ObjectSetInteger(0,textName,OBJPROP_FONTSIZE,8);
+   ObjectSetString(0,textName,OBJPROP_FONT,"Arial");
+   ObjectSetInteger(0,textName,OBJPROP_HIDDEN,true);
+}
+
+void DrawTradeProposal(const bool isBuy,const MqlRates &bar,const double stop,
+                       const double tp1,const double tp2,const string reason)
+{
+   if(_Symbol!=g_engines[0].symbol && _Symbol=="") return;
+   double entry=bar.close;
+   double risk=MathAbs(entry-stop);
+   if(risk<=0.0) return;
+   DeleteTradeDrawing();
+   string buyLabel=UiText("شراء مقترح","PROPOSED BUY");
+   string sellLabel=UiText("بيع مقترح","PROPOSED SELL");
+   string entryLabel=UiText("دخول مرجعي","ENTRY REF");
+   string stopLabel=UiText("وقف خسارة","STOP");
+   string target1Label=UiText("هدف 1 (1R)","TARGET 1 (1R)");
+   string target2Label=UiText("هدف 2 (2R)","TARGET 2 (2R)");
+   DrawLevel("ENTRY",entryLabel,entry,clrDodgerBlue,bar.time);
+   DrawLevel("STOP",stopLabel,stop,clrTomato,bar.time);
+   DrawLevel("TP1",target1Label,tp1,clrLimeGreen,bar.time);
+   DrawLevel("TP2",target2Label,tp2,clrGreen,bar.time);
+   string arrowName=UI_PREFIX+"ARROW";
+   ObjectCreate(0,arrowName,OBJ_ARROW,0,bar.time,entry);
+   ObjectSetInteger(0,arrowName,OBJPROP_ARROWCODE,isBuy ? 233 : 234);
+   ObjectSetInteger(0,arrowName,OBJPROP_COLOR,isBuy ? clrLimeGreen : clrTomato);
+   ObjectSetInteger(0,arrowName,OBJPROP_WIDTH,2);
+   ObjectSetInteger(0,arrowName,OBJPROP_HIDDEN,true);
+   g_lastSetupText=(isBuy ? buyLabel : sellLabel)+" | "+reason;
+   g_lastSetupTime=bar.time;
+   UpdatePanel();
+   Print("TRADE IDEA ONLY | ",(isBuy ? "BUY" : "SELL")," | ",_Symbol,
+         " | Entry ref=",DoubleToString(entry,_Digits),
+         " | SL=",DoubleToString(stop,_Digits),
+         " | TP1=",DoubleToString(tp1,_Digits),
+         " | TP2=",DoubleToString(tp2,_Digits),
+         " | Reason=",reason," | NO ORDER SENT");
+}
+
+void TryAttachAnalysisIndicator()
+{
+   if(g_visualIndicatorHandle==INVALID_HANDLE)
+      g_visualIndicatorHandle=iCustom(_Symbol,(ENUM_TIMEFRAMES)_Period,"Radfan_Analysis_Indicator");
+   if(g_visualIndicatorHandle==INVALID_HANDLE)
+   {
+      Print("Indicator not found. Compile Radfan_Analysis_Indicator.mq5 into MQL5/Indicators first.");
+      return;
+   }
+   if(ChartIndicatorAdd(0,0,g_visualIndicatorHandle))
+      Print("Radfan analysis indicator attached to this chart.");
+   else
+      Print("Could not attach indicator. Check chart timeframe and compiled EX5. Error=",GetLastError());
+}
 
 datetime DayStart(datetime t)
 {
@@ -194,24 +344,14 @@ bool ReadOneValue(const int handle,const int buffer,const int shift,double &valu
 void EvaluateSymbol(const int index)
 {
    string symbol=g_engines[index].symbol;
-   if(!DailyLossLimitReached())
-   {
-      // Continue to signal evaluation only while the daily guard is clear.
-   }
-   else
-      return;
+   if(DailyLossLimitReached()) return;
+   if(CountOpenPositions()>=InpMaxOpenPositions) return;
 
-   if(CountOpenPositions()>=InpMaxOpenPositions)
-      return;
-
-   // Shift 1 means the most recently CLOSED candle, never the live candle.
    MqlRates h1[1],m15[1];
    if(CopyRates(symbol,PERIOD_H1,1,1,h1)!=1) return;
    if(CopyRates(symbol,PERIOD_M15,1,1,m15)!=1) return;
-
    datetime closedBarTime=m15[0].time;
-   if(closedBarTime<=0 || closedBarTime==g_engines[index].lastProcessedBar)
-      return;
+   if(closedBarTime<=0 || closedBarTime==g_engines[index].lastProcessedBar) return;
 
    double ema50,ema200,adx,plusDI,minusDI,ema20,atr;
    if(!ReadOneValue(g_engines[index].emaFastH1,0,1,ema50)) return;
@@ -222,39 +362,47 @@ void EvaluateSymbol(const int index)
    if(!ReadOneValue(g_engines[index].emaPullbackM15,0,1,ema20)) return;
    if(!ReadOneValue(g_engines[index].atrM15,0,1,atr) || atr<=0.0) return;
 
-   // Mark this closed candle only after all required data is available.
    g_engines[index].lastProcessedBar=closedBarTime;
-
    bool bullishTrend=(ema50>ema200 && h1[0].close>ema50 &&
                       adx>=InpADXMinimum && plusDI>minusDI);
-   bool bearishTrend=(ema50<ema200 && h1[0].close<ema50 &&
+   bool bearishTrend=(ema50<ema200 && h1[0].close<ema200 &&
                       adx>=InpADXMinimum && minusDI>plusDI);
-
    bool bullishPullback=(m15[0].low<=ema20 && m15[0].close>ema20 &&
                          m15[0].close>m15[0].open);
    bool bearishPullback=(m15[0].high>=ema20 && m15[0].close<ema20 &&
                          m15[0].close<m15[0].open);
 
-   int digits=(int)SymbolInfoInteger(symbol,SYMBOL_DIGITS);
    if(bullishTrend && bullishPullback)
    {
-      double candidateSL=m15[0].low-(atr*InpATRStopBuffer);
-      Print("RADFAN SIGNAL | BUY | ",symbol,
-            " | closed M15=",TimeToString(closedBarTime,TIME_DATE|TIME_MINUTES),
-            " | ADX=",DoubleToString(adx,1),
-            " | ATR14=",DoubleToString(atr,digits),
-            " | reference SL (NOT sent)=",DoubleToString(candidateSL,digits),
-            " | EXECUTION DISABLED");
+      double entry=m15[0].close;
+      double stop=m15[0].low-(atr*InpATRStopBuffer);
+      double risk=entry-stop;
+      if(risk<=0.0) return;
+      double tp1=entry+risk;
+      double tp2=entry+(2.0*risk);
+      string why=StringFormat("H1 EMA50>EMA200; ADX %.1f; +DI>-DI; M15 touched EMA20 and closed bullish above it",adx);
+      Print("RADFAN SIGNAL | BUY | ",symbol," | Entry ref=",DoubleToString(entry,(int)SymbolInfoInteger(symbol,SYMBOL_DIGITS)),
+            " | SL=",DoubleToString(stop,(int)SymbolInfoInteger(symbol,SYMBOL_DIGITS)),
+            " | TP1=",DoubleToString(tp1,(int)SymbolInfoInteger(symbol,SYMBOL_DIGITS)),
+            " | TP2=",DoubleToString(tp2,(int)SymbolInfoInteger(symbol,SYMBOL_DIGITS)),
+            " | Reason=",why," | EXECUTION DISABLED");
+      if(symbol==_Symbol) DrawTradeProposal(true,m15[0],stop,tp1,tp2,why);
    }
    else if(bearishTrend && bearishPullback)
    {
-      double candidateSL=m15[0].high+(atr*InpATRStopBuffer);
-      Print("RADFAN SIGNAL | SELL | ",symbol,
-            " | closed M15=",TimeToString(closedBarTime,TIME_DATE|TIME_MINUTES),
-            " | ADX=",DoubleToString(adx,1),
-            " | ATR14=",DoubleToString(atr,digits),
-            " | reference SL (NOT sent)=",DoubleToString(candidateSL,digits),
-            " | EXECUTION DISABLED");
+      double entry=m15[0].close;
+      double stop=m15[0].high+(atr*InpATRStopBuffer);
+      double risk=stop-entry;
+      if(risk<=0.0) return;
+      double tp1=entry-risk;
+      double tp2=entry-(2.0*risk);
+      string why=StringFormat("H1 EMA50<EMA200; ADX %.1f; -DI>+DI; M15 touched EMA20 and closed bearish below it",adx);
+      Print("RADFAN SIGNAL | SELL | ",symbol," | Entry ref=",DoubleToString(entry,(int)SymbolInfoInteger(symbol,SYMBOL_DIGITS)),
+            " | SL=",DoubleToString(stop,(int)SymbolInfoInteger(symbol,SYMBOL_DIGITS)),
+            " | TP1=",DoubleToString(tp1,(int)SymbolInfoInteger(symbol,SYMBOL_DIGITS)),
+            " | TP2=",DoubleToString(tp2,(int)SymbolInfoInteger(symbol,SYMBOL_DIGITS)),
+            " | Reason=",why," | EXECUTION DISABLED");
+      if(symbol==_Symbol) DrawTradeProposal(false,m15[0],stop,tp1,tp2,why);
    }
 }
 
@@ -294,7 +442,10 @@ int OnInit()
       return INIT_FAILED;
    }
 
-   Print("RADFAN TRADE AI PRO v0.30 initialized in SIGNAL-ONLY SAFE MODE.");
+   g_uiArabic=(InpLanguage==UI_ARABIC);
+   UpdatePanel();
+   g_visualIndicatorHandle=iCustom(_Symbol,(ENUM_TIMEFRAMES)_Period,"Radfan_Analysis_Indicator");
+   Print("RADFAN TRADE AI PRO v0.40 initialized in SIGNAL-ONLY SAFE MODE.");
    Print("Ready symbol engines: ",ready," / ",count);
    Print("Trading input requested = ",(InpEnableTrading ? "true" : "false"),
          ". Actual order execution = NOT IMPLEMENTED.");
@@ -306,9 +457,27 @@ int OnInit()
 
 void OnDeinit(const int reason)
 {
-   for(int i=0;i<ArraySize(g_engines);i++)
-      ReleaseEngineHandles(i);
+   for(int i=0;i<ArraySize(g_engines);i++) ReleaseEngineHandles(i);
+   if(g_visualIndicatorHandle!=INVALID_HANDLE) IndicatorRelease(g_visualIndicatorHandle);
+   string uiNames[]={"TITLE","MODE","BODY","STATUS","NOTE","LANG","IND"};
+   for(int j=0;j<ArraySize(uiNames);j++) ObjectDelete(0,UI_PREFIX+uiNames[j]);
    Comment("");
+}
+
+void OnChartEvent(const int id,const long &lparam,const double &dparam,const string &sparam)
+{
+   if(id!=CHARTEVENT_OBJECT_CLICK) return;
+   if(sparam==UI_PREFIX+"LANG")
+   {
+      g_uiArabic=!g_uiArabic;
+      UpdatePanel();
+      ObjectSetInteger(0,sparam,OBJPROP_STATE,false);
+   }
+   else if(sparam==UI_PREFIX+"IND")
+   {
+      ObjectSetInteger(0,sparam,OBJPROP_STATE,false);
+      TryAttachAnalysisIndicator();
+   }
 }
 
 void OnTick()
