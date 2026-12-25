@@ -46,7 +46,7 @@ bool g_uiArabic=true;
 string UI_PREFIX="RFPRO_";
 string g_lastSetupText="No setup yet";
 int g_readySymbols=0;
-datetime g_lastScanTime=0;
+int g_requestedSymbols=0;
 datetime g_lastSetupTime=0;
 datetime g_dayStart = 0;
 double   g_dayStartEquity = 0.0;
@@ -126,7 +126,7 @@ void UpdatePanel()
    string limitsLine=UiText("حد الخسارة اليومي: ","Daily loss limit: ")+DoubleToString(InpDailyLossLimitPct,1)+"%"+
       UiText(" | أقصى صفقات الحساب: "," | max account positions: ")+IntegerToString(InpMaxOpenPositions);
    string markets=UiText("الرموز المهيأة: ","Ready symbols: ")+IntegerToString(g_readySymbols)+
-      " / "+IntegerToString(ArraySize(g_engines))+"   |   "+InpSymbolsCSV;
+      " / "+IntegerToString(g_requestedSymbols)+"   |   "+InpSymbolsCSV;
    string note=UiText("الدخول/الوقف/الأهداف خطوط مرجعية؛ لا يتم إرسال أي أمر.",
                       "Entry/SL/targets are reference levels; no order is sent.");
    SetLabel(UI_PREFIX+"TITLE",title,25,20,12,clrWhite);
@@ -304,6 +304,8 @@ bool DailyLossLimitReached()
 
 bool RiskSettingsValid()
 {
+   if(InpEnableTrading) return false; // No execution module exists in this build; fail closed.
+   if(!InpRequireStopLoss) return false; // A stop loss is mandatory for every future order.
    if(InpRiskPercent<=0.0 || InpRiskPercent>1.0) return false;
    if(InpFixedLot<=0.0) return false;
    if(InpDailyLossLimitPct<=0.0 || InpDailyLossLimitPct>2.0) return false;
@@ -451,6 +453,7 @@ int OnInit()
    string symbols[];
    ushort separator=StringGetCharacter(",",0);
    int count=StringSplit(InpSymbolsCSV,separator,symbols);
+   g_requestedSymbols=count;
    if(count<=0)
    {
       Print("INIT FAILED: no symbols configured.");
@@ -496,7 +499,8 @@ int OnInit()
    g_lastSetupText=UiText("لا توجد إشارة بعد","No signal yet");
    UpdatePanel();
    g_visualIndicatorHandle=iCustom(_Symbol,(ENUM_TIMEFRAMES)_Period,"Radfan_Analysis_Indicator");
-   EventSetTimer(5);
+   if(!EventSetTimer(5))
+      Print("WARNING: timer could not be started; scanning will rely on chart ticks. Error=",GetLastError());
    Print("RADFAN TRADE AI PRO v0.50 initialized in SIGNAL-ONLY SAFE MODE.");
    Print("Ready symbol engines: ",g_readySymbols," / ",count);
    Print("Timer scan enabled every 5 seconds, plus chart ticks.");
@@ -563,7 +567,6 @@ void ScanAllSymbols()
    for(int i=0;i<ArraySize(g_engines);i++)
       EvaluateSymbol(i);
 
-   g_lastScanTime=TimeCurrent();
 }
 
 void OnTick()
