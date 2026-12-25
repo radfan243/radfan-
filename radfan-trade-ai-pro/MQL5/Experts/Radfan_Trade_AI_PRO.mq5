@@ -22,7 +22,6 @@ input int      InpMaxOpenPositions    = 3;
 input bool     InpRequireStopLoss     = true;
 input bool     InpAllowMartingale     = false; // Must remain false
 input string   InpSymbolsCSV          = "XAUUSDS,BTCUSDS,EURUSDs";
-input ENUM_TIMEFRAMES InpSignalTF     = PERIOD_M15; // Signal confirmation timeframe
 input int      InpADXMinimum          = 20; // Initial research threshold; must be tested
 input double   InpATRStopBuffer       = 0.20; // ATR fraction beyond signal candle extreme
 
@@ -147,6 +146,11 @@ bool CreateEngine(const int index,const string symbol)
 {
    g_engines[index].symbol=symbol;
    g_engines[index].lastProcessedBar=0;
+   g_engines[index].emaFastH1=INVALID_HANDLE;
+   g_engines[index].emaSlowH1=INVALID_HANDLE;
+   g_engines[index].adxH1=INVALID_HANDLE;
+   g_engines[index].emaPullbackM15=INVALID_HANDLE;
+   g_engines[index].atrM15=INVALID_HANDLE;
 
    if(!SymbolSelect(symbol,true))
    {
@@ -202,8 +206,6 @@ void EvaluateSymbol(const int index)
 
    // Shift 1 means the most recently CLOSED candle, never the live candle.
    MqlRates h1[1],m15[1];
-   ArraySetAsSeries(h1,true);
-   ArraySetAsSeries(m15,true);
    if(CopyRates(symbol,PERIOD_H1,1,1,h1)!=1) return;
    if(CopyRates(symbol,PERIOD_M15,1,1,m15)!=1) return;
 
