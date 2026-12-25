@@ -1,10 +1,10 @@
 //+------------------------------------------------------------------+
 //| RADFAN TRADE AI PRO - signal engine (safe / no execution)         |
-//| Stage 0.40: bilingual panel + chart proposal + analysis indicator button.   |
+//| Stage 0.50: polished panel + timer-driven multi-symbol scanning.  |
 //| IMPORTANT: this build NEVER sends, modifies, or closes orders.    |
 //+------------------------------------------------------------------+
 #property strict
-#property version   "0.40"
+#property version   "0.50"
 #property description "Radfan Trade AI PRO - objective signal engine; no order execution"
 
 enum UI_LANGUAGE { UI_ARABIC=0, UI_ENGLISH=1 };
@@ -45,6 +45,8 @@ int g_visualIndicatorHandle=INVALID_HANDLE;
 bool g_uiArabic=true;
 string UI_PREFIX="RFPRO_";
 string g_lastSetupText="No setup yet";
+int g_readySymbols=0;
+datetime g_lastScanTime=0;
 datetime g_lastSetupTime=0;
 datetime g_dayStart = 0;
 double   g_dayStartEquity = 0.0;
@@ -91,29 +93,52 @@ void SetButton(const string name,const string value,const int x,const int y,cons
    ObjectSetInteger(0,name,OBJPROP_HIDDEN,true);
 }
 
+void SetPanelBackground()
+{
+   string name=UI_PREFIX+"PANEL_BG";
+   if(ObjectFind(0,name)<0) ObjectCreate(0,name,OBJ_RECTANGLE_LABEL,0,0,0);
+   ObjectSetInteger(0,name,OBJPROP_CORNER,CORNER_LEFT_UPPER);
+   ObjectSetInteger(0,name,OBJPROP_XDISTANCE,10);
+   ObjectSetInteger(0,name,OBJPROP_YDISTANCE,10);
+   ObjectSetInteger(0,name,OBJPROP_XSIZE,555);
+   ObjectSetInteger(0,name,OBJPROP_YSIZE,220);
+   ObjectSetInteger(0,name,OBJPROP_BGCOLOR,C'13,20,32');
+   ObjectSetInteger(0,name,OBJPROP_COLOR,C'48,68,92');
+   ObjectSetInteger(0,name,OBJPROP_BORDER_TYPE,BORDER_FLAT);
+   ObjectSetInteger(0,name,OBJPROP_BACK,false);
+   ObjectSetInteger(0,name,OBJPROP_SELECTABLE,false);
+   ObjectSetInteger(0,name,OBJPROP_HIDDEN,true);
+}
+
 void UpdatePanel()
 {
+   SetPanelBackground();
    string title="RADFAN TRADE AI PRO";
-   string mode=UiText("تحليل فقط - التنفيذ متوقف","ANALYSIS ONLY - EXECUTION OFF");
-   string body=UiText("الاستراتيجية: H1 EMA50/200 + ADX14 | M15 EMA20 + ATR14",
-                      "Strategy: H1 EMA50/200 + ADX14 | M15 EMA20 + ATR14");
-   string status=UiText("آخر تحليل: ","Last analysis: ")+g_lastSetupText;
+   string mode=UiText("وضع آمن: تحليل فقط | التداول الآلي غير مفعّل",
+                      "SAFE MODE: ANALYSIS ONLY | AUTO-TRADING DISABLED");
+   string body=UiText("الاستراتيجية: اتجاه H1 (EMA50/200 + ADX14) ثم تصحيح M15 (EMA20)",
+                      "Strategy: H1 trend (EMA50/200 + ADX14), then M15 pullback (EMA20)");
+   string status=UiText("آخر إشارة: ","Last signal: ")+g_lastSetupText;
    string lotMode=InpLotMode==LOT_AUTOMATIC ? UiText("تلقائي","Automatic") : UiText("ثابت","Fixed");
-   string settings=UiText("الإعدادات: اللوت ","Settings: lot ")+lotMode+
-      UiText(" | مخاطرة "," | risk ")+DoubleToString(InpRiskPercent,1)+"%"+
-      UiText(" | خسارة يومية "," | daily loss ")+DoubleToString(InpDailyLossLimitPct,1)+"%"+
-      UiText(" | أقصى صفقات "," | max trades ")+IntegerToString(InpMaxOpenPositions)+
-      UiText(" | لوت ثابت "," | fixed lot ")+DoubleToString(InpFixedLot,2);
-   string note=UiText("الخطوط على الرسم فرصة افتراضية وليست أمراً منفذاً.",
-                      "Chart levels are a proposal, not an executed order.");
-   SetLabel(UI_PREFIX+"TITLE",title,18,18,11,clrWhite);
-   SetLabel(UI_PREFIX+"MODE",mode,18,40,9,clrOrange);
-   SetLabel(UI_PREFIX+"BODY",body,18,60,8,clrLightSteelBlue);
-   SetLabel(UI_PREFIX+"STATUS",status,18,80,8,clrWhite);
-   SetLabel(UI_PREFIX+"NOTE",note,18,99,8,clrSilver);
-   SetLabel(UI_PREFIX+"SETTINGS",settings,18,118,8,clrLightSteelBlue);
-   SetButton(UI_PREFIX+"LANG",g_uiArabic ? "English" : "العربية",18,142,88,24);
-   SetButton(UI_PREFIX+"IND",UiText("فتح مؤشر التحليل","OPEN ANALYSIS INDICATOR"),112,142,160,24);
+   string riskLine=UiText("الحجم: ","Volume: ")+lotMode+
+      UiText(" | سقف المخاطرة: "," | risk cap: ")+DoubleToString(InpRiskPercent,1)+"%"+
+      UiText(" | اللوت الثابت: "," | fixed lot: ")+DoubleToString(InpFixedLot,2);
+   string limitsLine=UiText("حد الخسارة اليومي: ","Daily loss limit: ")+DoubleToString(InpDailyLossLimitPct,1)+"%"+
+      UiText(" | أقصى صفقات الحساب: "," | max account positions: ")+IntegerToString(InpMaxOpenPositions);
+   string markets=UiText("الرموز المهيأة: ","Ready symbols: ")+IntegerToString(g_readySymbols)+
+      " / "+IntegerToString(ArraySize(g_engines))+"   |   "+InpSymbolsCSV;
+   string note=UiText("الدخول/الوقف/الأهداف خطوط مرجعية؛ لا يتم إرسال أي أمر.",
+                      "Entry/SL/targets are reference levels; no order is sent.");
+   SetLabel(UI_PREFIX+"TITLE",title,25,20,12,clrWhite);
+   SetLabel(UI_PREFIX+"MODE",mode,25,44,9,clrOrange);
+   SetLabel(UI_PREFIX+"BODY",body,25,65,8,clrLightSteelBlue);
+   SetLabel(UI_PREFIX+"STATUS",status,25,87,8,clrWhite);
+   SetLabel(UI_PREFIX+"RISK",riskLine,25,109,8,clrAqua);
+   SetLabel(UI_PREFIX+"LIMITS",limitsLine,25,128,8,clrAqua);
+   SetLabel(UI_PREFIX+"MARKETS",markets,25,147,8,clrLightSteelBlue);
+   SetLabel(UI_PREFIX+"NOTE",note,25,166,8,clrSilver);
+   SetButton(UI_PREFIX+"LANG",g_uiArabic ? "English" : "العربية",25,190,88,24);
+   SetButton(UI_PREFIX+"IND",UiText("إظهار مؤشر التحليل","SHOW ANALYSIS INDICATOR"),120,190,190,24);
    ChartRedraw(0);
 }
 
@@ -448,11 +473,33 @@ int OnInit()
       return INIT_FAILED;
    }
 
+   // Keep only successfully initialized symbols; never scan blank/failed CSV slots.
+   SymbolEngine compact[];
+   ArrayResize(compact,ready);
+   int compactIndex=0;
+   for(int k=0;k<count;k++)
+   {
+      if(g_engines[k].symbol=="") continue;
+      if(g_engines[k].emaFastH1==INVALID_HANDLE ||
+         g_engines[k].emaSlowH1==INVALID_HANDLE ||
+         g_engines[k].adxH1==INVALID_HANDLE ||
+         g_engines[k].emaPullbackM15==INVALID_HANDLE ||
+         g_engines[k].atrM15==INVALID_HANDLE) continue;
+      compact[compactIndex]=g_engines[k];
+      compactIndex++;
+   }
+   ArrayResize(g_engines,compactIndex);
+   for(int k=0;k<compactIndex;k++) g_engines[k]=compact[k];
+   g_readySymbols=compactIndex;
+
    g_uiArabic=(InpLanguage==UI_ARABIC);
+   g_lastSetupText=UiText("لا توجد إشارة بعد","No signal yet");
    UpdatePanel();
    g_visualIndicatorHandle=iCustom(_Symbol,(ENUM_TIMEFRAMES)_Period,"Radfan_Analysis_Indicator");
-   Print("RADFAN TRADE AI PRO v0.40 initialized in SIGNAL-ONLY SAFE MODE.");
-   Print("Ready symbol engines: ",ready," / ",count);
+   EventSetTimer(5);
+   Print("RADFAN TRADE AI PRO v0.50 initialized in SIGNAL-ONLY SAFE MODE.");
+   Print("Ready symbol engines: ",g_readySymbols," / ",count);
+   Print("Timer scan enabled every 5 seconds, plus chart ticks.");
    Print("Trading input requested = ",(InpEnableTrading ? "true" : "false"),
          ". Actual order execution = NOT IMPLEMENTED.");
    Print("Signals use closed H1/M15 candles only. No repainting from live candle.");
@@ -465,7 +512,8 @@ void OnDeinit(const int reason)
 {
    for(int i=0;i<ArraySize(g_engines);i++) ReleaseEngineHandles(i);
    if(g_visualIndicatorHandle!=INVALID_HANDLE) IndicatorRelease(g_visualIndicatorHandle);
-   string uiNames[]={"TITLE","MODE","BODY","STATUS","NOTE","SETTINGS","LANG","IND"};
+   EventKillTimer();
+   string uiNames[]={"PANEL_BG","TITLE","MODE","BODY","STATUS","RISK","LIMITS","MARKETS","NOTE","LANG","IND"};
    for(int j=0;j<ArraySize(uiNames);j++) ObjectDelete(0,UI_PREFIX+uiNames[j]);
    Comment("");
 }
@@ -486,32 +534,44 @@ void OnChartEvent(const int id,const long &lparam,const double &dparam,const str
    }
 }
 
-void OnTick()
+void ScanAllSymbols()
 {
    if(!RefreshDailyBaseline())
    {
-      Comment("RADFAN TRADE AI PRO: SAFETY ERROR - signal evaluation blocked");
+      g_lastSetupText=UiText("خطأ أمان: تعذر قراءة رصيد بداية اليوم",
+                             "SAFETY ERROR: daily baseline unavailable");
+      UpdatePanel();
       return;
    }
 
    if(DailyLossLimitReached())
    {
-      Comment("RADFAN TRADE AI PRO: DAILY LOSS LIMIT REACHED - signal evaluation blocked");
+      g_lastSetupText=UiText("توقف الفحص: تم بلوغ حد الخسارة اليومي",
+                             "SCAN BLOCKED: daily loss limit reached");
+      UpdatePanel();
       return;
    }
 
    if(CountOpenPositions()>=InpMaxOpenPositions)
    {
-      Comment("RADFAN TRADE AI PRO: maximum account open positions reached");
+      g_lastSetupText=UiText("بلغ الحساب الحد الأقصى للصفقات المفتوحة",
+                             "Account maximum open positions reached");
+      UpdatePanel();
       return;
    }
 
    for(int i=0;i<ArraySize(g_engines);i++)
       EvaluateSymbol(i);
 
-   Comment("RADFAN TRADE AI PRO v0.30 - SIGNAL ONLY\n",
-           "Order execution: NOT IMPLEMENTED / DISABLED\n",
-           "Closed-bar strategy: H1 EMA50/200 + ADX14; M15 EMA20 pullback\n",
-           "ATR14 reference stop printed to Experts log only\n",
-           "Daily loss guard: active; baseline starts at first EA attach of server day");
+   g_lastScanTime=TimeCurrent();
+}
+
+void OnTick()
+{
+   ScanAllSymbols();
+}
+
+void OnTimer()
+{
+   ScanAllSymbols();
 }
