@@ -1,10 +1,10 @@
 //+------------------------------------------------------------------+
 //| RADFAN TRADE AI PRO - signal engine (safe / no execution)         |
-//| Stage 0.30: closed-bar EMA/ADX pullback signals + ATR reference.   |
+//| Stage 0.40: bilingual panel + chart proposal + analysis indicator button.   |
 //| IMPORTANT: this build NEVER sends, modifies, or closes orders.    |
 //+------------------------------------------------------------------+
 #property strict
-#property version   "0.30"
+#property version   "0.40"
 #property description "Radfan Trade AI PRO - objective signal engine; no order execution"
 
 enum UI_LANGUAGE { UI_ARABIC=0, UI_ENGLISH=1 };
