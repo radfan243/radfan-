@@ -13,7 +13,7 @@ A standalone, read-only market-analysis project. It is separate from GOLDAN AI. 
 - Closed candles only; a forming candle is excluded.
 
 ## Data and limitations
-- Public Yahoo Finance chart data is used: XAUUSD=X, EURUSD=X and BTC-USD. This is not a OneRoyal/MT5 quote feed; it may be delayed, unavailable, blocked by browser CORS, or differ from the broker's price and spread.
+- A TradingView embedded chart is displayed separately for visual market context. Its selected symbol/timeframe follows the dashboard controls, but it is not the analysis engine's data feed.\n- Public Yahoo Finance chart data is used: XAUUSD=X, EURUSD=X and BTC-USD. This is not a OneRoyal/MT5 quote feed; it may be delayed, unavailable, blocked by browser CORS, or differ from the broker's price and spread.
 - No API key is required by this public-data path, but Yahoo may rate-limit or change access.
 - The SMC labels are rule-based approximations, not a complete discretionary SMC interpretation.
 - The strategy has not been proven profitable. No win rate or guaranteed accuracy is claimed. Test on demo and compare each level with the live quote in MT5 before considering a trade.
