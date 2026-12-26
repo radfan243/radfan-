@@ -40,7 +40,7 @@ function formatAnalysis(result){
 }
 async function sendAnalysis(chatId,asset){const m=await bot.sendMessage(chatId,'⏳ جارٍ جلب الشموع وتحليل M5 وM15 وH1...');try{const r=await getAnalysis(asset);await bot.editMessageText(formatAnalysis(r),{chat_id:chatId,message_id:m.message_id,parse_mode:'Markdown'});}catch(e){await bot.editMessageText('تعذر التحليل حالياً: '+e.message+'\nجرّب بعد قليل.',{chat_id:chatId,message_id:m.message_id});}}
 bot.onText(/^\/start(?:@\w+)?$/,msg=>bot.sendMessage(msg.chat.id,'أهلاً بك في Radfan Trade AI PRO 🤖\nاختر السوق ثم اطلب التحليل. إشارات فقط دون تنفيذ صفقات.',{reply_markup:mainKeyboard}));
-bot.onText(/^\/help(?:@\w+)?$/,msg=>bot.sendMessage(msg.chat.id,'/start القائمة\n/analyze XAUUSD أو EURUSD أو BTCUSD\n/alerts_on تفعيل التنبيهات\n/alerts_off إيقافها')));
+bot.onText(/^\/help(?:@\w+)?$/,msg=>bot.sendMessage(msg.chat.id,'/start القائمة\n/analyze XAUUSD أو EURUSD أو BTCUSD\n/alerts_on تفعيل التنبيهات\n/alerts_off إيقافها'));
 bot.onText(/^\/analyze(?:@\w+)?(?:\s+([A-Za-z0-9]+))?$/, (msg,match)=>{const a=(match[1]||'XAUUSD').toUpperCase();if(!SYMBOLS[a])return bot.sendMessage(msg.chat.id,'اختر XAUUSD أو EURUSD أو BTCUSD.');return sendAnalysis(msg.chat.id,a);});
 bot.onText(/^\/alerts_on(?:@\w+)?$/,msg=>{subscribers.add(String(msg.chat.id));saveSubscribers();bot.sendMessage(msg.chat.id,'🔔 تم تفعيل التنبيهات.');});
 bot.onText(/^\/alerts_off(?:@\w+)?$/,msg=>{subscribers.delete(String(msg.chat.id));saveSubscribers();bot.sendMessage(msg.chat.id,'🔕 تم إيقاف التنبيهات.');});
