@@ -1,6 +1,6 @@
 //+------------------------------------------------------------------+
 //| RADFAN TRADE AI PRO - signal engine (safe / no execution)         |
-//| Stage 0.50: polished panel + timer-driven multi-symbol scanning.  |
+//| Stage 0.51: signal-only panel + timer-driven multi-symbol scanning.  |
 //| IMPORTANT: this build NEVER sends, modifies, or closes orders.    |
 //+------------------------------------------------------------------+
 #property strict
@@ -201,7 +201,8 @@ void DrawTradeProposal(const bool isBuy,const MqlRates &bar,const double stop,
          " | Entry ref=",DoubleToString(entry,_Digits),
          " | SL=",DoubleToString(stop,_Digits),
          " | TP1=",DoubleToString(tp1,_Digits),
-         " | TP2=",DoubleToString(tp2,_Digits),\n         " | TP3=",DoubleToString(tp3,_Digits),
+         " | TP2=",DoubleToString(tp2,_Digits),
+         " | TP3=",DoubleToString(tp3,_Digits),
          " | Reason=",reason," | NO ORDER SENT");
 }
 
@@ -314,12 +315,14 @@ void EvaluateSymbol(const int index)
       double risk=entry-stop;
       if(risk<=0.0) return;
       double tp1=entry+risk;
-      double tp2=entry+(2.0*risk);\n      double tp3=entry+(3.0*risk);
+      double tp2=entry+(2.0*risk);
+      double tp3=entry+(3.0*risk);
       string why=UiText(StringFormat("اتجاه H1 صاعد؛ ADX %.1f؛ +DI أعلى من -DI؛ شمعة M15 لمست EMA20 وأغلقت صاعدة فوقه",adx),StringFormat("H1 uptrend; ADX %.1f; +DI above -DI; M15 touched EMA20 and closed bullish above it",adx));
       Print("RADFAN SIGNAL | BUY | ",symbol," | Entry ref=",DoubleToString(entry,(int)SymbolInfoInteger(symbol,SYMBOL_DIGITS)),
             " | SL=",DoubleToString(stop,(int)SymbolInfoInteger(symbol,SYMBOL_DIGITS)),
             " | TP1=",DoubleToString(tp1,(int)SymbolInfoInteger(symbol,SYMBOL_DIGITS)),
-            " | TP2=",DoubleToString(tp2,(int)SymbolInfoInteger(symbol,SYMBOL_DIGITS)),\n            " | TP3=",DoubleToString(tp3,(int)SymbolInfoInteger(symbol,SYMBOL_DIGITS)),
+            " | TP2=",DoubleToString(tp2,(int)SymbolInfoInteger(symbol,SYMBOL_DIGITS)),
+            " | TP3=",DoubleToString(tp3,(int)SymbolInfoInteger(symbol,SYMBOL_DIGITS)),
             " | Reason=",why," | EXECUTION DISABLED");
       if(symbol==_Symbol) DrawTradeProposal(true,m15[0],stop,tp1,tp2,tp3,why);
    }
@@ -330,12 +333,14 @@ void EvaluateSymbol(const int index)
       double risk=stop-entry;
       if(risk<=0.0) return;
       double tp1=entry-risk;
-      double tp2=entry-(2.0*risk);\n      double tp3=entry-(3.0*risk);
+      double tp2=entry-(2.0*risk);
+      double tp3=entry-(3.0*risk);
       string why=UiText(StringFormat("اتجاه H1 هابط؛ ADX %.1f؛ -DI أعلى من +DI؛ شمعة M15 لمست EMA20 وأغلقت هابطة تحته",adx),StringFormat("H1 downtrend; ADX %.1f; -DI above +DI; M15 touched EMA20 and closed bearish below it",adx));
       Print("RADFAN SIGNAL | SELL | ",symbol," | Entry ref=",DoubleToString(entry,(int)SymbolInfoInteger(symbol,SYMBOL_DIGITS)),
             " | SL=",DoubleToString(stop,(int)SymbolInfoInteger(symbol,SYMBOL_DIGITS)),
             " | TP1=",DoubleToString(tp1,(int)SymbolInfoInteger(symbol,SYMBOL_DIGITS)),
             " | TP2=",DoubleToString(tp2,(int)SymbolInfoInteger(symbol,SYMBOL_DIGITS)),
+            " | TP3=",DoubleToString(tp3,(int)SymbolInfoInteger(symbol,SYMBOL_DIGITS)),
             " | Reason=",why," | EXECUTION DISABLED");
       if(symbol==_Symbol) DrawTradeProposal(false,m15[0],stop,tp1,tp2,tp3,why);
    }
@@ -394,7 +399,7 @@ int OnInit()
    g_visualIndicatorHandle=iCustom(_Symbol,(ENUM_TIMEFRAMES)_Period,"Radfan_Analysis_Indicator");
    if(!EventSetTimer(5))
       Print("WARNING: timer could not be started; scanning will rely on chart ticks. Error=",GetLastError());
-   Print("RADFAN TRADE AI PRO v0.50 initialized in SIGNAL-ONLY SAFE MODE.");
+   Print("RADFAN TRADE AI PRO v0.51 initialized in SIGNAL-ONLY SAFE MODE.");
    Print("Ready symbol engines: ",g_readySymbols," / ",count);
    Print("Timer scan enabled every 5 seconds, plus chart ticks.");
    Print("Signal-only build. Manual trading only; order execution is absent.");
