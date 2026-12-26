@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090e16">
+<title>Radfan Trade AI PRO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#090e16;--panel:#111a26;--line:#26384a;--muted:#91a1b5;--gold:#e8c46d;--green:#25d6a0;--red:#ff7185}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% -20%,#3b3018,transparent 35%),var(--bg);color:#eef4fb;font-family:Cairo,Arial,sans-serif}.wrap{width:min(1180px,95%);margin:auto;padding:16px 0 32px}
+header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding:8px 2px 16px}.brand{display:flex;gap:12px;align-items:center}.logo{width:44px;height:44px;border:1px solid #8a713b;border-radius:13px;display:grid;place-items:center;color:var(--gold);font-weight:900;font-size:20px;background:#211b10}.brand b{letter-spacing:1px}.brand small{display:block;color:var(--muted);font-size:10px}.tag{font-size:10px;color:var(--gold);border:1px solid #66532d;padding:6px 10px;border-radius:20px}
+h1{font-size:clamp(23px,4vw,34px);margin:20px 0 4px;color:#f4e4bb}.sub,.muted{color:var(--muted);font-size:11px;line-height:1.9}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}.controls select,.controls button{background:#111c29;color:#eaf2fb;border:1px solid #34475b;border-radius:9px;padding:10px 14px;font:inherit;font-size:12px}.controls button{background:#59451e;border-color:#9b7c3e;color:#fff0c8;cursor:pointer}
+.grid{display:grid;grid-template-columns:1.5fr 1fr;gap:12px}.card,.stat{background:linear-gradient(145deg,#121d2a,#0d151f);border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0}.card h2{font-size:14px;margin:0 0 12px;color:#e8d9b2}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}.stat span{display:block;color:var(--muted);font-size:10px}.stat b{display:block;font-size:16px;margin-top:4px;direction:ltr;text-align:right}
+#chart{height:420px;width:100%}.signal{border:1px solid #465264;border-radius:12px;padding:14px;background:#101923}.signal.buy{border-color:#1b765c;background:#0e2924}.signal.sell{border-color:#854353;background:#2b1720}.signal.wait{border-color:#66552f}.signal strong{font-size:24px}.signal .badge{float:left;border:1px solid #526173;border-radius:20px;padding:3px 9px;font-size:10px}.buy .badge{color:var(--green)}.sell .badge{color:var(--red)}.wait .badge{color:var(--gold)}
+.levels{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin-top:12px}.level{background:#09121c;border:1px solid #253749;border-radius:9px;padding:9px}.level span{display:block;color:var(--muted);font-size:10px}.level b{display:block;text-align:left;direction:ltr;font-size:14px;margin-top:3px}
+.tf{display:flex;justify-content:space-between;padding:9px;border-bottom:1px solid #253344;font-size:11px}.tf b{direction:ltr}.green{color:var(--green)}.red{color:var(--red)}
+.note{margin-top:12px;border:1px solid #66532e;background:#211b10;color:#e8d7a8;padding:12px;border-radius:10px;font-size:10px;line-height:1.9}
+#status{font-size:11px;color:var(--muted);margin:8px 0}
+@media(max-width:780px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}#chart{height:350px}} 
+</style></head>
+<body><main class="wrap">
+<header><div class="brand"><div class="logo">R</div><div><b>RADFAN TRADE AI PRO</b><small>READ-ONLY MARKET SIGNALS</small></div></div><span class="tag">MANUAL TRADING ONLY</span></header>
+<h1>مركز إشارات الذهب</h1><p class="sub">تحليل XAUUSD متعدد الأطر · دخول ووقف وثلاثة أهداف · لا ينفذ أي صفقات</p>
+<div class="controls"><select id="tf"><option value="5m">5 دقائق M5</option><option value="15m">15 دقيقة M15</option><option value="60m" selected>ساعة H1</option></select><button id="refresh">تحديث بيانات الذهب</button></div>
+<div id="status">اضغط تحديث لجلب بيانات السوق العامة.</div>
+<div class="stats"><div class="stat"><span>آخر إغلاق مكتمل</span><b id="price">—</b></div><div class="stat"><span>RSI 14</span><b id="rsi">—</b></div><div class="stat"><span>ATR 14</span><b id="atr">—</b></div><div class="stat"><span>مصدر البيانات</span><b style="font-size:12px">Yahoo Finance</b></div></div>
+<div class="grid"><section class="card"><h2>الرسم البياني XAUUSD</h2><div id="chart"></div><p class="muted">الشموع من مصدر عام وقد تكون متأخرة أو تختلف عن سعر OneRoyal.</p></section>
+<aside class="card"><h2>الفرصة الحالية</h2><div id="signal" class="signal wait"><span class="badge" id="score">—</span><strong id="direction">انتظار</strong><p class="muted" id="reason">يتم التحليل بعد تحميل البيانات.</p><div class="levels"><div class="level"><span>الدخول المرجعي</span><b id="entry">—</b></div><div class="level"><span>وقف الخسارة SL</span><b id="stop">—</b></div><div class="level"><span>الهدف TP1</span><b id="tp1">—</b></div><div class="level"><span>الهدف TP2</span><b id="tp2">—</b></div><div class="level"><span>الهدف TP3</span><b id="tp3">—</b></div><div class="level"><span>الإطار</span><b id="frame">H1</b></div></div></div>
+<h2 style="margin-top:18px">توافق الأطر الزمنية</h2><div id="frames"><div class="tf"><span>M5</span><b>—</b></div><div class="tf"><span>M15</span><b>—</b></div><div class="tf"><span>H1</span><b>—</b></div></div></aside></div>
+<div class="note">تنبيه: الإشارات حسابات فنية تجريبية وليست توصية مضمونة أو نسبة نجاح مثبتة. بيانات Yahoo قد تتأخر أو تختلف عن أسعار وسيطك. قارن السعر والسبريد في MT5 قبل أي قرار. لا توجد أي وظيفة لإرسال أوامر تداول.</div>
+</main>
+<script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script><script src="app.js"></script>
+</body></html>
