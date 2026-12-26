@@ -1,10 +1,10 @@
 (() => {
 'use strict';
 const $=id=>document.getElementById(id);
-const SYMBOLS={XAUUSD:{ticker:'XAUUSD=X',label:'الذهب XAUUSD'},EURUSD:{ticker:'EURUSD=X',label:'اليورو/دولار EURUSD'},BTCUSD:{ticker:'BTC-USD',label:'بيتكوين BTCUSD'}};
+const SYMBOLS={XAUUSD:{ticker:'XAUUSD=X',label:'الذهب XAUUSD',tv:'OANDA:XAUUSD'},EURUSD:{ticker:'EURUSD=X',label:'اليورو/دولار EURUSD',tv:'OANDA:EURUSD'},BTCUSD:{ticker:'BTC-USD',label:'بيتكوين BTCUSD',tv:'COINBASE:BTCUSD'}};
 let chart=null,series=null,resizeObserver=null,lines=[],lastSignalKey='',lastData=null;
 const fmt=n=>Number.isFinite(n)?n.toFixed(2):'—';
-const tfName={'5m':'M5','15m':'M15','60m':'H1'};
+const tfName={'5m':'M5','15m':'M15','60m':'H1'};\nfunction updateTradingView(){const frame=$('tvChart');if(!frame)return;const symbol=SYMBOLS[$('symbol').value]?.tv||'OANDA:XAUUSD';const interval=({'5m':'5','15m':'15','60m':'60'})[$('tf').value]||'60';const q=new URLSearchParams({symbol,interval,theme:'dark',style:'1',locale:'ar',toolbarbg:'#090e16',hide_top_toolbar:'false',hide_side_toolbar:'false',allow_symbol_change:'true',save_image:'true',withdateranges:'true',details:'true',hotlist:'false',calendar:'false'});frame.src='https://www.tradingview.com/widgetembed/?'+q.toString();}
 function initChart(){
  const host=$('chart');
  if(!window.LightweightCharts){host.textContent='تعذر تحميل مكتبة الرسم. تحقق من اتصال الإنترنت.';return;}
@@ -77,9 +77,9 @@ async function refresh(){
  finally{btn.disabled=false;}
 }
 $('refresh').addEventListener('click',refresh);
-$('tf').addEventListener('change',refresh);$('symbol').addEventListener('change',refresh);
+$('tf').addEventListener('change',()=>{updateTradingView();refresh();});$('symbol').addEventListener('change',()=>{updateTradingView();refresh();});
 $('notify').addEventListener('click',async()=>{if(!('Notification'in window)){alert('المتصفح لا يدعم إشعارات الويب.');return;}const p=await Notification.requestPermission();$('notify').textContent=p==='granted'?'التنبيهات مفعّلة':'تفعيل التنبيهات';});
 $('clearHistory').addEventListener('click',()=>{localStorage.removeItem('radfan_signal_history');renderHistory();});
-initChart();renderHistory();$('notify').textContent=('Notification'in window&&Notification.permission==='granted')?'التنبيهات مفعّلة':'تفعيل التنبيهات';
+initChart();updateTradingView();renderHistory();$('notify').textContent=('Notification'in window&&Notification.permission==='granted')?'التنبيهات مفعّلة':'تفعيل التنبيهات';
 refresh();setInterval(refresh,60000);
 })();
