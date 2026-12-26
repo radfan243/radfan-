@@ -1,0 +1,25 @@
+name: Validate Radfan Trade AI PRO
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "radfan-trade-ai-pro/**"
+      - ".github/workflows/test-radfan-signals.yml"
+  pull_request:
+    paths:
+      - "radfan-trade-ai-pro/**"
+      - ".github/workflows/test-radfan-signals.yml"
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check JavaScript syntax
+        run: |
+          node --check radfan-trade-ai-pro/app.js
+          node --check radfan-trade-ai-pro/analysis-engine.js
+      - name: Run analysis engine tests
+        run: node --test radfan-trade-ai-pro/tests/smoke.test.js
