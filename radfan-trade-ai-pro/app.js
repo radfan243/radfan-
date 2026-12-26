@@ -63,7 +63,7 @@ function showAnalysis(x,frames,symbol,tf){
  $('fvg').textContent=x.fvg;$('ob').textContent=x.orderBlock?fmt(x.orderBlock.low)+' — '+fmt(x.orderBlock.high):'—';
  $('candle').textContent=x.pattern;$('fib').textContent=x.fib?Object.entries(x.fib.levels).map(([k,v])=>k+': '+fmt(v)).join(' | '):'—';
  $('frames').innerHTML=['5m','15m','60m'].map(t=>{const d=frames[t]?.direction||'غير متاح';return '<div class="tf"><span>'+tfName[t]+'</span><b class="'+(d==='BUY'?'green':d==='SELL'?'red':'')+'">'+d+'</b></div>';}).join('');
- if(series){series.setData(x.rows.map(c=>({time:c.time,open:c.open,high:c.high,low:c.low,close:c.close})));series.setMarkers([{time:x.time,position:direction==='SELL'?'aboveBar':'belowBar',color:direction==='BUY'?'#25d6a0':direction==='SELL'?'#ff7185':'#e8c46d',shape:direction==='SELL'?'arrowDown':'arrowUp',text:direction==='WAIT'?'تحليل':'إشارة '+direction}]);chart.timeScale().fitContent();}
+ if(series){series.setData(x.rows.map(c=>({time:c.time,open:c.open,high:c.high,low:c.low,close:c.close})));series.setMarkers(direction==='WAIT'?[]:[{time:x.time,position:direction==='SELL'?'aboveBar':'belowBar',color:direction==='BUY'?'#25d6a0':'#ff7185',shape:direction==='SELL'?'arrowDown':'arrowUp',text:'إشارة '+direction}]);chart.timeScale().fitContent();}
  drawLevels(lv);saveHistory(signal,symbol,tf,lv,x.time);
  $('status').textContent='تم التحليل · '+SYMBOLS[symbol].label+' · آخر شمعة مكتملة '+new Date(x.time*1000).toLocaleString('ar');
 }
