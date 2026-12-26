@@ -112,5 +112,7 @@
     const risk=Math.abs(entry-stop);
     return {entry,stop,tp1:entry+(buy?1:-1)*risk,tp2:entry+(buy?2:-2)*risk,tp3:entry+(buy?3:-3)*risk,risk};
   }
-  window.RadfanEngine={analyze,levels,ema,rsi,atr};
+  const api={analyze,levels,ema,rsi,atr};
+  if (typeof module !== 'undefined' && module.exports) module.exports=api;
+  if (typeof window !== 'undefined') window.RadfanEngine=api;
 })();
