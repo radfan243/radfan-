@@ -58,6 +58,21 @@
     const sweepLow=last.low<priorLow&&last.close>priorLow;
     const a=rows.at(-3),b=rows.at(-2),c=last;
     const bullFvg=c.low>a.high, bearFvg=c.high<a.low;
+    let ifvg='—';
+    for(let i=rows.length-4;i>=Math.max(2,rows.length-14);i--){
+      const older=rows[i-2],formed=rows[i];
+      if(formed.low>older.high && last.close<older.high){ifvg='IFVG هابط';break;}
+      if(formed.high<older.low && last.close>older.low){ifvg='IFVG صاعد';break;}
+    }
+    const eqTolerance=Math.max((av||0)*0.15,Math.abs(last.close)*0.00015);
+    const equalHighs=!!(ph&&ph2&&Math.abs(ph.price-ph2.price)<=eqTolerance);
+    const equalLows=!!(pl&&pl2&&Math.abs(pl.price-pl2.price)<=eqTolerance);
+    const body=Math.abs(last.close-last.open);
+    const displacementUp=!!(av&&body>=av*0.8&&last.close>last.open&&(last.high-last.close)<=body*0.35);
+    const displacementDown=!!(av&&body>=av*0.8&&last.close<last.open&&(last.close-last.low)<=body*0.35);
+    const swingTop=ph&&pl?Math.max(ph.price,pl.price):null;
+    const swingBottom=ph&&pl?Math.min(ph.price,pl.price):null;
+    const premiumDiscount=swingTop!==null&&swingBottom!==null?(last.close>=(swingTop+swingBottom)/2?'Premium':'Discount'):'—';
     let bullOB=null,bearOB=null;
     if(ph&&last.close>ph.price){for(let i=rows.length-2;i>=Math.max(0,rows.length-12);i--){if(rows[i].close<rows[i].open){bullOB={low:rows[i].low,high:rows[i].high};break;}}}
     if(pl&&last.close<pl.price){for(let i=rows.length-2;i>=Math.max(0,rows.length-12);i--){if(rows[i].close>rows[i].open){bearOB={low:rows[i].low,high:rows[i].high};break;}}}
@@ -76,7 +91,11 @@
     if(sweepLow)buyReasons.push('سحب سيولة أسفل قاع سابق ثم إغلاق فوقه');
     if(sweepHigh)sellReasons.push('سحب سيولة أعلى قمة سابقة ثم إغلاق تحتها');
     if(bullFvg)buyReasons.push('FVG صاعد حديث');
+    if(displacementUp)buyReasons.push('شمعة اندفاع صاعدة Displacement');
+    if(ifvg==='IFVG صاعد')buyReasons.push('انعكاس فجوة IFVG صاعد');
     if(bearFvg)sellReasons.push('FVG هابط حديث');
+    if(displacementDown)sellReasons.push('شمعة اندفاع هابطة Displacement');
+    if(ifvg==='IFVG هابط')sellReasons.push('انعكاس فجوة IFVG هابط');
     if(bullOB)buyReasons.push('منطقة Order Block صاعدة مرصودة');
     if(bearOB)sellReasons.push('منطقة Order Block هابطة مرصودة');
     if(['Hammer','Bullish Engulfing','Morning Star'].includes(pattern))buyReasons.push('نموذج شموع انعكاسي صاعد: '+pattern);
@@ -85,7 +104,7 @@
     const direction=buyScore>=4&&buyScore>sellScore?'BUY':sellScore>=4&&sellScore>buyScore?'SELL':'WAIT';
     let fib=null;
     if(ph&&pl){const high=ph.price,low=pl.price,span=high-low;fib={low,high,levels:{'0.236':high-span*.236,'0.382':high-span*.382,'0.5':high-span*.5,'0.618':high-span*.618,'0.786':high-span*.786}};}
-    return {direction,buyScore,sellScore,entry:last.close,price:last.close,rsi:rv,atr:av,ema20:e20,ema50:e50,pattern,bos:bosUp?'BOS صاعد':bosDown?'BOS هابط':'—',choch:chochUp?'CHoCH صاعد':chochDown?'CHoCH هابط':'—',sweep:sweepLow?'سحب سيولة من القيعان':sweepHigh?'سحب سيولة من القمم':'—',fvg:bullFvg?'FVG صاعد':bearFvg?'FVG هابط':'—',orderBlock:bullOB||bearOB,fib,high:ph?.price??null,low:pl?.price??null,priorHigh,priorLow,reasons:direction==='BUY'?buyReasons:direction==='SELL'?sellReasons:[...buyReasons,...sellReasons].slice(0,4),time:last.time,rows};
+    return {direction,buyScore,sellScore,entry:last.close,price:last.close,rsi:rv,atr:av,ema20:e20,ema50:e50,pattern,bos:bosUp?'BOS صاعد':bosDown?'BOS هابط':'—',choch:chochUp?'CHoCH صاعد':chochDown?'CHoCH هابط':'—',sweep:sweepLow?'سحب سيولة من القيعان':sweepHigh?'سحب سيولة من القمم':'—',equalLevels:equalHighs?'قمم متساوية EQH':equalLows?'قيعان متساوية EQL':'—',displacement:displacementUp?'اندفاع صاعد':displacementDown?'اندفاع هابط':'—',ifvg,premiumDiscount,fvg:bullFvg?'FVG صاعد':bearFvg?'FVG هابط':'—',orderBlock:bullOB||bearOB,fib,high:ph?.price??null,low:pl?.price??null,priorHigh,priorLow,reasons:direction==='BUY'?buyReasons:direction==='SELL'?sellReasons:[...buyReasons,...sellReasons].slice(0,4),time:last.time,rows};
   }
   function levels(x){
     if(!x||x.direction==='WAIT'||!x.atr)return null;
