@@ -8,7 +8,7 @@ A standalone, read-only market-analysis project. It is separate from GOLDAN AI. 
 - M5, M15 and H1 analysis; BUY/SELL is shown only when all three timeframes agree.
 - Candlestick chart with reference entry, stop loss and TP1/TP2/TP3 lines.
 - EMA20/EMA50, RSI14 and ATR14.
-- Experimental price-action/SMC observations: BOS/CHoCH, liquidity sweeps, FVG, a simple last-opposite-candle order-block approximation, candle patterns and Fibonacci retracement levels.
+- Experimental price-action/SMC observations: BOS/CHoCH, liquidity sweeps, equal highs/lows, FVG/IFVG, displacement, premium/discount, a simple last-opposite-candle order-block approximation, candle patterns and Fibonacci retracement levels.
 - Browser-local signal history and optional browser notifications.
 - Closed candles only; a forming candle is excluded.
 
