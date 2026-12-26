@@ -318,6 +318,9 @@ void EvaluateSymbol(const int index)
       double tp2=entry+(2.0*risk);
       double tp3=entry+(3.0*risk);
       string why=UiText(StringFormat("اتجاه H1 صاعد؛ ADX %.1f؛ +DI أعلى من -DI؛ شمعة M15 لمست EMA20 وأغلقت صاعدة فوقه",adx),StringFormat("H1 uptrend; ADX %.1f; +DI above -DI; M15 touched EMA20 and closed bullish above it",adx));
+      g_lastSetupText=symbol+" | BUY | "+why;
+      g_lastSetupTime=closedBarTime;
+      UpdatePanel();
       Print("RADFAN SIGNAL | BUY | ",symbol," | Entry ref=",DoubleToString(entry,(int)SymbolInfoInteger(symbol,SYMBOL_DIGITS)),
             " | SL=",DoubleToString(stop,(int)SymbolInfoInteger(symbol,SYMBOL_DIGITS)),
             " | TP1=",DoubleToString(tp1,(int)SymbolInfoInteger(symbol,SYMBOL_DIGITS)),
@@ -336,6 +339,9 @@ void EvaluateSymbol(const int index)
       double tp2=entry-(2.0*risk);
       double tp3=entry-(3.0*risk);
       string why=UiText(StringFormat("اتجاه H1 هابط؛ ADX %.1f؛ -DI أعلى من +DI؛ شمعة M15 لمست EMA20 وأغلقت هابطة تحته",adx),StringFormat("H1 downtrend; ADX %.1f; -DI above +DI; M15 touched EMA20 and closed bearish below it",adx));
+      g_lastSetupText=symbol+" | SELL | "+why;
+      g_lastSetupTime=closedBarTime;
+      UpdatePanel();
       Print("RADFAN SIGNAL | SELL | ",symbol," | Entry ref=",DoubleToString(entry,(int)SymbolInfoInteger(symbol,SYMBOL_DIGITS)),
             " | SL=",DoubleToString(stop,(int)SymbolInfoInteger(symbol,SYMBOL_DIGITS)),
             " | TP1=",DoubleToString(tp1,(int)SymbolInfoInteger(symbol,SYMBOL_DIGITS)),
