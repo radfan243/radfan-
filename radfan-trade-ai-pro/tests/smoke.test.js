@@ -17,6 +17,10 @@ test('analysis returns documented structure on valid candles',()=>{
   assert.ok(Number.isFinite(result.atr)&&result.atr>0);
   assert.ok(result.fib&&result.fib.levels['0.618']>0);
   assert.ok(Array.isArray(result.reasons));
+  assert.ok(typeof result.equalLevels==='string');
+  assert.ok(typeof result.displacement==='string');
+  assert.ok(typeof result.ifvg==='string');
+  assert.ok(typeof result.premiumDiscount==='string');
 });
 test('insufficient candles are rejected clearly',()=>assert.throws(()=>engine.analyze(sampleCandles(40)),/80/));
 test('risk levels are ordered correctly for BUY and SELL',()=>{
