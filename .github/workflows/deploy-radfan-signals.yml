@@ -1,0 +1,39 @@
+name: Deploy Radfan Trade AI PRO
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "radfan-trade-ai-pro/**"
+      - ".github/workflows/deploy-radfan-signals.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: radfan-signals-pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - name: Upload dashboard
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: radfan-trade-ai-pro
+      - name: Deploy dashboard
+        id: deployment
+        uses: actions/deploy-pages@v4
