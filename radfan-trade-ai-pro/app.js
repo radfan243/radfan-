@@ -4,7 +4,8 @@ const $=id=>document.getElementById(id);
 const SYMBOLS={XAUUSD:{ticker:'XAUUSD=X',label:'الذهب XAUUSD',tv:'OANDA:XAUUSD'},EURUSD:{ticker:'EURUSD=X',label:'اليورو/دولار EURUSD',tv:'OANDA:EURUSD'},BTCUSD:{ticker:'BTC-USD',label:'بيتكوين BTCUSD',tv:'COINBASE:BTCUSD'}};
 let chart=null,series=null,resizeObserver=null,lines=[],lastSignalKey='',lastData=null;
 const fmt=n=>Number.isFinite(n)?n.toFixed(2):'—';
-const tfName={'5m':'M5','15m':'M15','60m':'H1'};\nfunction updateTradingView(){const frame=$('tvChart');if(!frame)return;const symbol=SYMBOLS[$('symbol').value]?.tv||'OANDA:XAUUSD';const interval=({'5m':'5','15m':'15','60m':'60'})[$('tf').value]||'60';const q=new URLSearchParams({symbol,interval,theme:'dark',style:'1',locale:'ar',toolbarbg:'#090e16',hide_top_toolbar:'false',hide_side_toolbar:'false',allow_symbol_change:'true',save_image:'true',withdateranges:'true',details:'true',hotlist:'false',calendar:'false'});frame.src='https://www.tradingview.com/widgetembed/?'+q.toString();}
+const tfName={'5m':'M5','15m':'M15','60m':'H1'};
+function updateTradingView(){const frame=$('tvChart');if(!frame)return;const symbol=SYMBOLS[$('symbol').value]?.tv||'OANDA:XAUUSD';const interval=({'5m':'5','15m':'15','60m':'60'})[$('tf').value]||'60';const q=new URLSearchParams({symbol,interval,theme:'dark',style:'1',locale:'ar',toolbarbg:'#090e16',hide_top_toolbar:'false',hide_side_toolbar:'false',allow_symbol_change:'true',save_image:'true',withdateranges:'true',details:'true',hotlist:'false',calendar:'false'});frame.src='https://www.tradingview.com/widgetembed/?'+q.toString();}
 function initChart(){
  const host=$('chart');
  if(!window.LightweightCharts){host.textContent='تعذر تحميل مكتبة الرسم. تحقق من اتصال الإنترنت.';return;}
