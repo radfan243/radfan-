@@ -1,20 +1,27 @@
 # Radfan Trade AI PRO — Manual Signal Dashboard
 
-A standalone, read-only XAUUSD signal dashboard. It is intentionally independent from GOLDAN AI.
+A standalone, read-only market-analysis project. It is separate from GOLDAN AI. It does not connect to a broker and does not place, modify, or close orders.
 
-## Included
-- `index.html`: Arabic RTL responsive dashboard.
-- `app.js`: public Yahoo Finance XAUUSD data adapter, EMA20/EMA50, RSI14, ATR14, closed-candle breakout logic.
-- Multi-timeframe confirmation: M5 + M15 + H1 must align before BUY/SELL is shown.
-- Reference entry, stop loss and three risk-multiple targets.
-- Candlestick chart via Lightweight Charts CDN.
+## Dashboard features
+- Arabic RTL responsive interface.
+- Markets: XAUUSD, EURUSD and BTCUSD.
+- M5, M15 and H1 analysis; BUY/SELL is shown only when all three timeframes agree.
+- Candlestick chart with reference entry, stop loss and TP1/TP2/TP3 lines.
+- EMA20/EMA50, RSI14 and ATR14.
+- Experimental price-action/SMC observations: BOS/CHoCH, liquidity sweeps, FVG, a simple last-opposite-candle order-block approximation, candle patterns and Fibonacci retracement levels.
+- Browser-local signal history and optional browser notifications.
+- Closed candles only; a forming candle is excluded.
+
+## Data and limitations
+- Public Yahoo Finance chart data is used: XAUUSD=X, EURUSD=X and BTC-USD. This is not a OneRoyal/MT5 quote feed; it may be delayed, unavailable, blocked by browser CORS, or differ from the broker's price and spread.
+- No API key is required by this public-data path, but Yahoo may rate-limit or change access.
+- The SMC labels are rule-based approximations, not a complete discretionary SMC interpretation.
+- The strategy has not been proven profitable. No win rate or guaranteed accuracy is claimed. Test on demo and compare each level with the live quote in MT5 before considering a trade.
+- Browser history stays in that browser's local storage and is not synced to MT5 or another device.
+- The MQL5 Expert Advisor is also signal-only. It has no order execution calls. The risk values shown in its panel are manual reference settings, not enforced account controls.
 
 ## Run
-Open `index.html` in a modern browser with internet access, or publish this folder as a GitHub Pages site. If browser CORS or Yahoo Finance blocks the request, the dashboard will show an error; this implementation does not claim a live feed until data is visibly loaded.
+Open index.html in a modern browser with internet access, or publish this folder using GitHub Pages. If the data source or chart library is blocked, the dashboard will show an error.
 
-## Important limitations
-- Yahoo Finance XAUUSD=X is a public market-data source; it may be delayed, unavailable, or differ from OneRoyal's XAUUSD quote and spread.
-- The last still-forming candle is excluded from calculations.
-- BUY/SELL rules are experimental technical conditions, not validated profitability.
-- This app has no broker connection, no API keys, no MT5 order functions, and no trade execution.
-- The separate TradingView webhook receiver is not required by this free path and is not used here.
+## Validation
+The repository workflow checks JavaScript syntax, tests the analysis engine and checks that the MQL5 Expert Advisor contains no trade-execution functions. MQL5 compilation still requires MetaEditor/MetaTrader 5 on Windows.
