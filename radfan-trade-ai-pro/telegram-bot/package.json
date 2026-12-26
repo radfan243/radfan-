@@ -1,0 +1,17 @@
+{
+  "name": "radfan-trade-ai-pro-telegram",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Telegram signal-only bot for Radfan Trade AI PRO",
+  "main": "bot.js",
+  "scripts": {
+    "start": "node bot.js",
+    "check": "node --check bot.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "node-telegram-bot-api": "^0.66.0"
+  }
+}
