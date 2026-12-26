@@ -1,0 +1,44 @@
+//@version=5
+indicator("Radfan Trade AI PRO — Chart Signals (Manual Trading Only)", overlay=true, max_labels_count=200)
+
+// READ-ONLY SIGNAL INDICATOR.
+// It never places, modifies, or closes trades.
+// Use on the symbol/timeframe you want to analyse.
+webhookSecret = input.string("CHANGE_ME_TO_YOUR_PRIVATE_SECRET", "Webhook secret")
+fastLength = input.int(20, "Fast EMA", minval=2)
+slowLength = input.int(50, "Slow EMA", minval=3)
+rsiLength = input.int(14, "RSI length", minval=2)
+atrLength = input.int(14, "ATR length", minval=2)
+breakoutLength = input.int(20, "Breakout lookback", minval=5)
+stopAtr = input.float(1.5, "Stop distance (ATR)", minval=0.2, step=0.1)
+
+emaFast = ta.ema(close, fastLength)
+emaSlow = ta.ema(close, slowLength)
+rsiValue = ta.rsi(close, rsiLength)
+atrValue = ta.atr(atrLength)
+previousHigh = ta.highest(high[1], breakoutLength)
+previousLow = ta.lowest(low[1], breakoutLength)
+
+buySignal = barstate.isconfirmed and emaFast > emaSlow and close > emaFast and rsiValue >= 52 and rsiValue <= 72 and close > previousHigh
+sellSignal = barstate.isconfirmed and emaFast < emaSlow and close < emaFast and rsiValue <= 48 and rsiValue >= 28 and close < previousLow
+
+buyStop = close - atrValue * stopAtr
+sellStop = close + atrValue * stopAtr
+risk = atrValue * stopAtr
+
+plot(emaFast, "EMA Fast", color=color.aqua, linewidth=2)
+plot(emaSlow, "EMA Slow", color=color.orange, linewidth=2)
+
+plotshape(buySignal, title="BUY signal", style=shape.labelup, location=location.belowbar, color=color.green, text="BUY", textcolor=color.white, size=size.small)
+plotshape(sellSignal, title="SELL signal", style=shape.labeldown, location=location.abovebar, color=color.red, text="SELL", textcolor=color.white, size=size.small)
+
+if buySignal
+    label.new(bar_index, low, "BUY\nEntry: " + str.tostring(close, format.mintick) + "\nSL: " + str.tostring(buyStop, format.mintick) + "\nTP1: " + str.tostring(close + risk, format.mintick) + "\nTP2: " + str.tostring(close + risk * 2, format.mintick) + "\nTP3: " + str.tostring(close + risk * 3, format.mintick), style=label.style_label_up, color=color.new(color.green, 10), textcolor=color.white)
+    alert("{\"secret\":\"" + webhookSecret + "\",\"source\":\"TRADINGVIEW\",\"symbol\":\"" + syminfo.ticker + "\",\"timeframe\":\"" + timeframe.period + "\",\"direction\":\"BUY\",\"entry\":" + str.tostring(close) + ",\"stop_loss\":" + str.tostring(buyStop) + ",\"take_profit_1\":" + str.tostring(close + risk) + ",\"take_profit_2\":" + str.tostring(close + risk * 2) + ",\"take_profit_3\":" + str.tostring(close + risk * 3) + ",\"bar_time\":" + str.tostring(time) + "}", alert.freq_once_per_bar_close)
+
+if sellSignal
+    label.new(bar_index, high, "SELL\nEntry: " + str.tostring(close, format.mintick) + "\nSL: " + str.tostring(sellStop, format.mintick) + "\nTP1: " + str.tostring(close - risk, format.mintick) + "\nTP2: " + str.tostring(close - risk * 2, format.mintick) + "\nTP3: " + str.tostring(close - risk * 3, format.mintick), style=label.style_label_down, color=color.new(color.red, 10), textcolor=color.white)
+    alert("{\"secret\":\"" + webhookSecret + "\",\"source\":\"TRADINGVIEW\",\"symbol\":\"" + syminfo.ticker + "\",\"timeframe\":\"" + timeframe.period + "\",\"direction\":\"SELL\",\"entry\":" + str.tostring(close) + ",\"stop_loss\":" + str.tostring(sellStop) + ",\"take_profit_1\":" + str.tostring(close - risk, format.mintick) + ",\"take_profit_2\":" + str.tostring(close - risk * 2, format.mintick) + ",\"take_profit_3\":" + str.tostring(close - risk * 3, format.mintick) + ",\"bar_time\":" + str.tostring(time) + "}", alert.freq_once_per_bar_close)
+
+alertcondition(buySignal, title="Radfan BUY", message="Radfan Trade AI PRO BUY signal")
+alertcondition(sellSignal, title="Radfan SELL", message="Radfan Trade AI PRO SELL signal")
