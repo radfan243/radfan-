@@ -7,7 +7,7 @@ vm.runInNewContext(fs.readFileSync('radfan-trade-ai-pro/analysis-engine.js','utf
 const engine = context.window.RadfanEngine;
 function sampleCandles(n=180) {
   const rows=[]; let price=2300;
-  for(let i=0;i<n;i++){const open=price;price+=0.18+Math.sin(i/4)*0.65;rows.push({time:1700000000+i*3600,open,close:price,high:Math.max(open,price)+0.8,low:Math.min(open,price)-0.8});}
+  for(let i=0;i<n;i++){const open=price;price=2300+i*0.02+5*Math.sin(i/5);rows.push({time:1700000000+i*3600,open,close:price,high:Math.max(open,price)+0.8,low:Math.min(open,price)-0.8});}
   return rows;
 }
 test('analysis returns documented structure on valid candles',()=>{
