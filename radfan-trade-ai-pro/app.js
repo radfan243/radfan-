@@ -36,7 +36,7 @@ function saveHistory(signal,symbol,tf,lv,time){
  let history=[];try{history=JSON.parse(localStorage.getItem('radfan_signal_history')||'[]');}catch(_){}
  if(!history.some(x=>x.key===key)){history.unshift(row);history=history.slice(0,50);localStorage.setItem('radfan_signal_history',JSON.stringify(history));}
  renderHistory();
- if(Notification.permission==='granted')new Notification('Radfan Trade AI PRO — '+signal.direction,{body:SYMBOLS[symbol].label+' | Entry '+fmt(lv.entry)+' | SL '+fmt(lv.stop)+' | TP1 '+fmt(lv.tp1)});
+ if(('Notification'in window)&&Notification.permission==='granted')new Notification('Radfan Trade AI PRO — '+signal.direction,{body:SYMBOLS[symbol].label+' | Entry '+fmt(lv.entry)+' | SL '+fmt(lv.stop)+' | TP1 '+fmt(lv.tp1)});
 }
 function renderHistory(){
  let history=[];try{history=JSON.parse(localStorage.getItem('radfan_signal_history')||'[]');}catch(_){}
@@ -54,7 +54,7 @@ function showAnalysis(x,frames,symbol,tf){
  const signal={...x,direction},lv=window.RadfanEngine.levels(signal);
  $('signal').className='signal '+(direction==='BUY'?'buy':direction==='SELL'?'sell':'wait');
  $('direction').textContent=direction==='WAIT'?'انتظار':direction;
- $('score').textContent=direction==='WAIT'?'لا يوجد توافق':('قوة الشروط '+(direction==='BUY'?x.buyScore:x.sellScore)+'/8');
+ $('score').textContent=direction==='WAIT'?'لا يوجد توافق':('شروط متوافقة: '+(direction==='BUY'?x.buyScore:x.sellScore));
  $('reason').textContent=direction==='WAIT'?'لا تظهر إشارة إلا عند توافق M5 وM15 وH1 واجتياز شروط التحليل.':(x.reasons.join(' • ')||'توافق فني متعدد الشروط.');
  $('entry').textContent=fmt(lv?.entry);$('stop').textContent=fmt(lv?.stop);
  ['tp1','tp2','tp3'].forEach((id,i)=>$(id).textContent=fmt(lv?.['tp'+(i+1)]));
@@ -80,6 +80,6 @@ $('refresh').addEventListener('click',refresh);
 $('tf').addEventListener('change',refresh);$('symbol').addEventListener('change',refresh);
 $('notify').addEventListener('click',async()=>{if(!('Notification'in window)){alert('المتصفح لا يدعم إشعارات الويب.');return;}const p=await Notification.requestPermission();$('notify').textContent=p==='granted'?'التنبيهات مفعّلة':'تفعيل التنبيهات';});
 $('clearHistory').addEventListener('click',()=>{localStorage.removeItem('radfan_signal_history');renderHistory();});
-initChart();renderHistory();$('notify').textContent=Notification.permission==='granted'?'التنبيهات مفعّلة':'تفعيل التنبيهات';
+initChart();renderHistory();$('notify').textContent=('Notification'in window&&Notification.permission==='granted')?'التنبيهات مفعّلة':'تفعيل التنبيهات';
 refresh();setInterval(refresh,60000);
 })();
