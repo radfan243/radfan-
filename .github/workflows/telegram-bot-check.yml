@@ -1,0 +1,30 @@
+name: Telegram bot checks
+
+on:
+  push:
+    branches: [telegram-bot-setup]
+    paths:
+      - 'radfan-trade-ai-pro/analysis-engine.js'
+      - 'radfan-trade-ai-pro/telegram-bot/**'
+      - '.github/workflows/telegram-bot-check.yml'
+  pull_request:
+    paths:
+      - 'radfan-trade-ai-pro/analysis-engine.js'
+      - 'radfan-trade-ai-pro/telegram-bot/**'
+      - '.github/workflows/telegram-bot-check.yml'
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check bot syntax
+        working-directory: radfan-trade-ai-pro/telegram-bot
+        run: |
+          npm install
+          npm run check
+      - name: Check analysis engine exports
+        run: node -e "const e=require('./radfan-trade-ai-pro/analysis-engine.js'); if(!e.analyze || !e.levels) process.exit(1); console.log('Engine exports OK')"
