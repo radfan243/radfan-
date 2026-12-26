@@ -1,10 +1,10 @@
 //+------------------------------------------------------------------+
 //| RADFAN TRADE AI PRO - signal engine (safe / no execution)         |
-//| Stage 0.50: polished panel + timer-driven multi-symbol scanning.  |
+//| Stage 0.51: signal-only panel + timer-driven multi-symbol scanning.  |
 //| IMPORTANT: this build NEVER sends, modifies, or closes orders.    |
 //+------------------------------------------------------------------+
 #property strict
-#property version   "0.50"
+#property version   "0.51"
 #property description "Radfan Trade AI PRO - objective signal engine; no order execution"
 
 enum UI_LANGUAGE { UI_ARABIC=0, UI_ENGLISH=1 };
@@ -17,7 +17,6 @@ enum LOT_MODE
    LOT_AUTOMATIC = 1
 };
 
-input bool     InpEnableTrading       = false; // Reserved; execution is NOT implemented
 input LOT_MODE InpLotMode             = LOT_AUTOMATIC; // Reserved for future risk engine
 input double   InpRiskPercent         = 1.0;
 input double   InpFixedLot            = 0.01;
@@ -48,9 +47,6 @@ string g_lastSetupText="No setup yet";
 int g_readySymbols=0;
 int g_requestedSymbols=0;
 datetime g_lastSetupTime=0;
-datetime g_dayStart = 0;
-double   g_dayStartEquity = 0.0;
-string   g_dailyEquityKey = "";
 
 
 
@@ -119,12 +115,12 @@ void UpdatePanel()
    string body=UiText("الاستراتيجية: اتجاه H1 (EMA50/200 + ADX14) ثم تصحيح M15 (EMA20)",
                       "Strategy: H1 trend (EMA50/200 + ADX14), then M15 pullback (EMA20)");
    string status=UiText("آخر إشارة: ","Last signal: ")+g_lastSetupText;
-   string lotMode=InpLotMode==LOT_AUTOMATIC ? UiText("تلقائي","Automatic") : UiText("ثابت","Fixed");
-   string riskLine=UiText("الحجم: ","Volume: ")+lotMode+
-      UiText(" | سقف المخاطرة: "," | risk cap: ")+DoubleToString(InpRiskPercent,1)+"%"+
+   string lotMode=InpLotMode==LOT_AUTOMATIC ? UiText("تلقائي (مرجعي)","Automatic (reference)") : UiText("ثابت (مرجعي)","Fixed (reference)");
+   string riskLine=UiText("الحجم المقترح يدوياً: ","Manual size reference: ")+lotMode+
+      UiText(" | مخاطرة مرجعية: "," | reference risk: ")+DoubleToString(InpRiskPercent,1)+"%"+
       UiText(" | اللوت الثابت: "," | fixed lot: ")+DoubleToString(InpFixedLot,2);
-   string limitsLine=UiText("حد الخسارة اليومي: ","Daily loss limit: ")+DoubleToString(InpDailyLossLimitPct,1)+"%"+
-      UiText(" | أقصى صفقات الحساب: "," | max account positions: ")+IntegerToString(InpMaxOpenPositions);
+   string limitsLine=UiText("حد خسارة يومي مرجعي: ","Daily loss reference: ")+DoubleToString(InpDailyLossLimitPct,1)+"%"+
+      UiText(" | حد صفقات يدوي: "," | manual trade limit: ")+IntegerToString(InpMaxOpenPositions);
    string markets=UiText("الرموز المهيأة: ","Ready symbols: ")+IntegerToString(g_readySymbols)+
       " / "+IntegerToString(g_requestedSymbols)+"   |   "+InpSymbolsCSV;
    string note=UiText("الدخول/الوقف/الأهداف خطوط مرجعية؛ لا يتم إرسال أي أمر.",
@@ -144,7 +140,7 @@ void UpdatePanel()
 
 void DeleteTradeDrawing()
 {
-   string names[]={"ENTRY","STOP","TP1","TP2","ARROW","ENTRY_TXT","STOP_TXT","TP1_TXT","TP2_TXT"};
+   string names[]={"ENTRY","STOP","TP1","TP2","TP3","ARROW","ENTRY_TXT","STOP_TXT","TP1_TXT","TP2_TXT","TP3_TXT"};
    for(int i=0;i<ArraySize(names);i++)
    {
       ObjectDelete(0,UI_PREFIX+names[i]);
@@ -174,7 +170,7 @@ void DrawLevel(const string key,const string label,const double price,const colo
 }
 
 void DrawTradeProposal(const bool isBuy,const MqlRates &bar,const double stop,
-                       const double tp1,const double tp2,const string reason)
+                       const double tp1,const double tp2,const double tp3,const string reason)
 {
    double entry=bar.close;
    double risk=MathAbs(entry-stop);
@@ -186,10 +182,12 @@ void DrawTradeProposal(const bool isBuy,const MqlRates &bar,const double stop,
    string stopLabel=UiText("وقف خسارة","STOP");
    string target1Label=UiText("هدف 1 (1R)","TARGET 1 (1R)");
    string target2Label=UiText("هدف 2 (2R)","TARGET 2 (2R)");
+   string target3Label=UiText("هدف 3 (3R)","TARGET 3 (3R)");
    DrawLevel("ENTRY",entryLabel,entry,clrDodgerBlue,bar.time);
    DrawLevel("STOP",stopLabel,stop,clrTomato,bar.time);
    DrawLevel("TP1",target1Label,tp1,clrLimeGreen,bar.time);
    DrawLevel("TP2",target2Label,tp2,clrGreen,bar.time);
+   DrawLevel("TP3",target3Label,tp3,clrGreen,bar.time);
    string arrowName=UI_PREFIX+"ARROW";
    ObjectCreate(0,arrowName,OBJ_ARROW,0,bar.time,entry);
    ObjectSetInteger(0,arrowName,OBJPROP_ARROWCODE,isBuy ? 233 : 234);
@@ -204,6 +202,7 @@ void DrawTradeProposal(const bool isBuy,const MqlRates &bar,const double stop,
          " | SL=",DoubleToString(stop,_Digits),
          " | TP1=",DoubleToString(tp1,_Digits),
          " | TP2=",DoubleToString(tp2,_Digits),
+         " | TP3=",DoubleToString(tp3,_Digits),
          " | Reason=",reason," | NO ORDER SENT");
 }
 
@@ -220,100 +219,6 @@ void TryAttachAnalysisIndicator()
       Print("Radfan analysis indicator attached to this chart.");
    else
       Print("Could not attach indicator. Check chart timeframe and compiled EX5. Error=",GetLastError());
-}
-
-datetime DayStart(datetime t)
-{
-   MqlDateTime d;
-   TimeToStruct(t,d);
-   d.hour=0; d.min=0; d.sec=0;
-   return StructToTime(d);
-}
-
-string BuildDailyEquityKey(datetime now)
-{
-   MqlDateTime d;
-   TimeToStruct(now,d);
-   long login=(long)AccountInfoInteger(ACCOUNT_LOGIN);
-   return StringFormat("RF_D_EQ_%I64d_%04d%02d%02d",login,d.year,d.mon,d.day);
-}
-
-// The first EA initialization on a broker-server day establishes the baseline.
-// It survives EA/terminal restarts through terminal Global Variables.
-// If first attached mid-day, the baseline begins then, not at midnight.
-bool RefreshDailyBaseline()
-{
-   datetime now=TimeTradeServer();
-   if(now<=0) now=TimeCurrent();
-   datetime today=DayStart(now);
-
-   if(g_dayStart==today && g_dayStartEquity>0.0)
-      return true;
-
-   g_dayStart=today;
-   g_dailyEquityKey=BuildDailyEquityKey(now);
-
-   if(GlobalVariableCheck(g_dailyEquityKey))
-   {
-      g_dayStartEquity=GlobalVariableGet(g_dailyEquityKey);
-      if(g_dayStartEquity>0.0)
-         return true;
-   }
-
-   g_dayStartEquity=AccountInfoDouble(ACCOUNT_EQUITY);
-   if(g_dayStartEquity<=0.0)
-   {
-      Print("SAFETY ERROR: cannot establish a valid daily equity baseline.");
-      return false;
-   }
-
-   ResetLastError();
-   datetime saved=GlobalVariableSet(g_dailyEquityKey,g_dayStartEquity);
-   if(saved==0)
-   {
-      Print("SAFETY ERROR: failed to persist daily baseline. Error=",GetLastError());
-      g_dayStartEquity=0.0;
-      return false;
-   }
-
-   Print("Daily equity baseline established and persisted: ",
-         DoubleToString(g_dayStartEquity,2),
-         ". Baseline begins at first EA attach of the server day.");
-   return true;
-}
-
-int CountOpenPositions()
-{
-   int count=0;
-   for(int i=PositionsTotal()-1; i>=0; --i)
-   {
-      ulong ticket=PositionGetTicket(i);
-      if(ticket>0) count++;
-   }
-   return count;
-}
-
-bool DailyLossLimitReached()
-{
-   if(!RefreshDailyBaseline()) return true;
-   double equity=AccountInfoDouble(ACCOUNT_EQUITY);
-   if(equity<=0.0) return true;
-   double lossPct=(g_dayStartEquity-equity)/g_dayStartEquity*100.0;
-   return (lossPct>=InpDailyLossLimitPct);
-}
-
-bool RiskSettingsValid()
-{
-   if(InpEnableTrading) return false; // No execution module exists in this build; fail closed.
-   if(!InpRequireStopLoss) return false; // A stop loss is mandatory for every future order.
-   if(InpRiskPercent<=0.0 || InpRiskPercent>1.0) return false;
-   if(InpFixedLot<=0.0) return false;
-   if(InpDailyLossLimitPct<=0.0 || InpDailyLossLimitPct>2.0) return false;
-   if(InpMaxOpenPositions<1 || InpMaxOpenPositions>3) return false;
-   if(InpAllowMartingale) return false;
-   if(InpADXMinimum<1 || InpADXMinimum>60) return false;
-   if(InpATRStopBuffer<0.0 || InpATRStopBuffer>2.0) return false;
-   return true;
 }
 
 void ReleaseEngineHandles(const int index)
@@ -377,8 +282,6 @@ bool ReadOneValue(const int handle,const int buffer,const int shift,double &valu
 void EvaluateSymbol(const int index)
 {
    string symbol=g_engines[index].symbol;
-   if(DailyLossLimitReached()) return;
-   if(CountOpenPositions()>=InpMaxOpenPositions) return;
 
    MqlRates h1[1],m15[1];
    if(CopyRates(symbol,PERIOD_H1,1,1,h1)!=1) return;
@@ -413,13 +316,18 @@ void EvaluateSymbol(const int index)
       if(risk<=0.0) return;
       double tp1=entry+risk;
       double tp2=entry+(2.0*risk);
+      double tp3=entry+(3.0*risk);
       string why=UiText(StringFormat("اتجاه H1 صاعد؛ ADX %.1f؛ +DI أعلى من -DI؛ شمعة M15 لمست EMA20 وأغلقت صاعدة فوقه",adx),StringFormat("H1 uptrend; ADX %.1f; +DI above -DI; M15 touched EMA20 and closed bullish above it",adx));
+      g_lastSetupText=symbol+" | BUY | "+why;
+      g_lastSetupTime=closedBarTime;
+      UpdatePanel();
       Print("RADFAN SIGNAL | BUY | ",symbol," | Entry ref=",DoubleToString(entry,(int)SymbolInfoInteger(symbol,SYMBOL_DIGITS)),
             " | SL=",DoubleToString(stop,(int)SymbolInfoInteger(symbol,SYMBOL_DIGITS)),
             " | TP1=",DoubleToString(tp1,(int)SymbolInfoInteger(symbol,SYMBOL_DIGITS)),
             " | TP2=",DoubleToString(tp2,(int)SymbolInfoInteger(symbol,SYMBOL_DIGITS)),
+            " | TP3=",DoubleToString(tp3,(int)SymbolInfoInteger(symbol,SYMBOL_DIGITS)),
             " | Reason=",why," | EXECUTION DISABLED");
-      if(symbol==_Symbol) DrawTradeProposal(true,m15[0],stop,tp1,tp2,why);
+      if(symbol==_Symbol) DrawTradeProposal(true,m15[0],stop,tp1,tp2,tp3,why);
    }
    else if(bearishTrend && bearishPullback)
    {
@@ -429,27 +337,23 @@ void EvaluateSymbol(const int index)
       if(risk<=0.0) return;
       double tp1=entry-risk;
       double tp2=entry-(2.0*risk);
+      double tp3=entry-(3.0*risk);
       string why=UiText(StringFormat("اتجاه H1 هابط؛ ADX %.1f؛ -DI أعلى من +DI؛ شمعة M15 لمست EMA20 وأغلقت هابطة تحته",adx),StringFormat("H1 downtrend; ADX %.1f; -DI above +DI; M15 touched EMA20 and closed bearish below it",adx));
+      g_lastSetupText=symbol+" | SELL | "+why;
+      g_lastSetupTime=closedBarTime;
+      UpdatePanel();
       Print("RADFAN SIGNAL | SELL | ",symbol," | Entry ref=",DoubleToString(entry,(int)SymbolInfoInteger(symbol,SYMBOL_DIGITS)),
             " | SL=",DoubleToString(stop,(int)SymbolInfoInteger(symbol,SYMBOL_DIGITS)),
             " | TP1=",DoubleToString(tp1,(int)SymbolInfoInteger(symbol,SYMBOL_DIGITS)),
             " | TP2=",DoubleToString(tp2,(int)SymbolInfoInteger(symbol,SYMBOL_DIGITS)),
+            " | TP3=",DoubleToString(tp3,(int)SymbolInfoInteger(symbol,SYMBOL_DIGITS)),
             " | Reason=",why," | EXECUTION DISABLED");
-      if(symbol==_Symbol) DrawTradeProposal(false,m15[0],stop,tp1,tp2,why);
+      if(symbol==_Symbol) DrawTradeProposal(false,m15[0],stop,tp1,tp2,tp3,why);
    }
 }
 
 int OnInit()
 {
-   if(!RiskSettingsValid())
-   {
-      Print("INIT FAILED: risk settings violate project safety limits.");
-      return INIT_PARAMETERS_INCORRECT;
-   }
-
-   if(!RefreshDailyBaseline())
-      return INIT_FAILED;
-
    string symbols[];
    ushort separator=StringGetCharacter(",",0);
    int count=StringSplit(InpSymbolsCSV,separator,symbols);
@@ -501,11 +405,10 @@ int OnInit()
    g_visualIndicatorHandle=iCustom(_Symbol,(ENUM_TIMEFRAMES)_Period,"Radfan_Analysis_Indicator");
    if(!EventSetTimer(5))
       Print("WARNING: timer could not be started; scanning will rely on chart ticks. Error=",GetLastError());
-   Print("RADFAN TRADE AI PRO v0.50 initialized in SIGNAL-ONLY SAFE MODE.");
+   Print("RADFAN TRADE AI PRO v0.51 initialized in SIGNAL-ONLY SAFE MODE.");
    Print("Ready symbol engines: ",g_readySymbols," / ",count);
    Print("Timer scan enabled every 5 seconds, plus chart ticks.");
-   Print("Trading input requested = ",(InpEnableTrading ? "true" : "false"),
-         ". Actual order execution = NOT IMPLEMENTED.");
+   Print("Signal-only build. Manual trading only; order execution is absent.");
    Print("Signals use closed H1/M15 candles only. No repainting from live candle.");
    Print("ADX minimum=",InpADXMinimum,
          "; ATR reference buffer=",DoubleToString(InpATRStopBuffer,2));
@@ -540,30 +443,6 @@ void OnChartEvent(const int id,const long &lparam,const double &dparam,const str
 
 void ScanAllSymbols()
 {
-   if(!RefreshDailyBaseline())
-   {
-      g_lastSetupText=UiText("خطأ أمان: تعذر قراءة رصيد بداية اليوم",
-                             "SAFETY ERROR: daily baseline unavailable");
-      UpdatePanel();
-      return;
-   }
-
-   if(DailyLossLimitReached())
-   {
-      g_lastSetupText=UiText("توقف الفحص: تم بلوغ حد الخسارة اليومي",
-                             "SCAN BLOCKED: daily loss limit reached");
-      UpdatePanel();
-      return;
-   }
-
-   if(CountOpenPositions()>=InpMaxOpenPositions)
-   {
-      g_lastSetupText=UiText("بلغ الحساب الحد الأقصى للصفقات المفتوحة",
-                             "Account maximum open positions reached");
-      UpdatePanel();
-      return;
-   }
-
    for(int i=0;i<ArraySize(g_engines);i++)
       EvaluateSymbol(i);
 
