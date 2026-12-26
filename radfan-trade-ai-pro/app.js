@@ -60,7 +60,7 @@ function showAnalysis(x,frames,symbol,tf){
  ['tp1','tp2','tp3'].forEach((id,i)=>$(id).textContent=fmt(lv?.['tp'+(i+1)]));
  $('price').textContent=fmt(x.price);$('rsi').textContent=fmt(x.rsi);$('atr').textContent=fmt(x.atr);$('frame').textContent=tfName[tf];
  $('structure').textContent=x.bos+' / '+x.choch;$('liquidity').textContent=x.sweep;
- $('fvg').textContent=x.fvg;$('ob').textContent=x.orderBlock?fmt(x.orderBlock.low)+' — '+fmt(x.orderBlock.high):'—';
+ $('fvg').textContent=x.fvg;$('ifvg').textContent=x.ifvg;$('equalLevels').textContent=x.equalLevels;$('displacement').textContent=x.displacement;$('zone').textContent=x.premiumDiscount;$('ob').textContent=x.orderBlock?fmt(x.orderBlock.low)+' — '+fmt(x.orderBlock.high):'—';
  $('candle').textContent=x.pattern;$('fib').textContent=x.fib?Object.entries(x.fib.levels).map(([k,v])=>k+': '+fmt(v)).join(' | '):'—';
  $('frames').innerHTML=['5m','15m','60m'].map(t=>{const d=frames[t]?.direction||'غير متاح';return '<div class="tf"><span>'+tfName[t]+'</span><b class="'+(d==='BUY'?'green':d==='SELL'?'red':'')+'">'+d+'</b></div>';}).join('');
  if(series){series.setData(x.rows.map(c=>({time:c.time,open:c.open,high:c.high,low:c.low,close:c.close})));series.setMarkers(direction==='WAIT'?[]:[{time:x.time,position:direction==='SELL'?'aboveBar':'belowBar',color:direction==='BUY'?'#25d6a0':'#ff7185',shape:direction==='SELL'?'arrowDown':'arrowUp',text:'إشارة '+direction}]);chart.timeScale().fitContent();}
