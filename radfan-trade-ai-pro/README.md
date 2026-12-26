@@ -25,3 +25,7 @@ Open index.html in a modern browser with internet access, or publish this folder
 
 ## Validation
 The repository workflow checks JavaScript syntax, tests the analysis engine and checks that the MQL5 Expert Advisor contains no trade-execution functions. MQL5 compilation still requires MetaEditor/MetaTrader 5 on Windows.
+
+
+## Telegram bot (new)
+A separate read-only Telegram bot has been added in `radfan-telegram-bot/`. It provides Arabic menu buttons for XAUUSD, EURUSD and BTCUSD, shows the latest TradingView alert, and forwards new alerts to subscribed chats. It does not calculate a new market signal by itself yet: the deployed `radfan-signal-bridge` must first receive an alert from TradingView. See `radfan-telegram-bot/README.md` for deployment and secret setup. Never commit the BotFather token.
